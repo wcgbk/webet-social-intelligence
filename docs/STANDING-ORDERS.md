@@ -1,8 +1,11 @@
 # WeBet Edge: Standing Orders (single source of truth)
-Last updated: 2026-11-24 3:40 PM ET. Newest order wins. If an order below conflicts with older memory, THIS FILE wins.
+Last updated: 2026-11-30 7:00 PM ET. Newest order wins. If an order below conflicts with older memory, THIS FILE wins.
 Every change, brief, routine, or build must be checked against this list BEFORE work starts. Every Grok Build brief must include this file.
 
 ## 00. Newest orders (newest wins)
+- 11/30 6:50 PM (WeBet, verbatim): "As far as fixes. So whatever will start maximizing profitability and actually start picking winners and hitting parlays again."
+  -> WeBet chose to ship whatever maximizes profit (QA 11/30, docs/QA-1130.md). Live p is Pinnacle no-vig; our model is only a 0.1pp EV tiebreak (OMEGA_EDGE_SOURCE; =off restores the 0.35 model/Pinnacle blend; =model uses model p). This is the evidence-based exception to "Pinnacle for CLV only", under the 10/14 rule that best practice wins: on 8,188 graded saved sides (10/31-11/29) the model's log loss was worse than Pinnacle no-vig in every sport, and ranking on the model lost the most. Also live: DK/HR prices more than 3% EV above Pinnacle no-vig are dropped as stale (OMEGA_STALE_EDGE), every sport ranks on the same EV with no sport cap (OMEGA_EQUAL_SPORT), negative-EV fills print as Lean at 0.25u outside A/B/C (OMEGA_LEAN_GRADE), and moved-line closes attach from saved Pinnacle data (OMEGA_CLV_MOVED_LINE). Formula freeze: no pick-math changes for 2 weeks unless WeBet orders one or a bug is found.
+- 11/30 3:38 PM (WeBet, verbatim): "I want you to use the new recently released cursor version to fully QA and diagnose where our real problems are occurring and figure out why our results are terrible when we have had success in the past making picks and then fix them. Follow best practice for elite sharp betting models."
 - 11/24 3:16 PM (WeBet, verbatim): "Edge KPIs not loading and still NCAAM focused with no NBA or NHL. Anything to be optimized needs to be deployed and fixed now. This is just ridiculous. Stop back testing and deploy and working best practice formula to make picks."
   -> Stop gating on long backtests. Ship best-practice fixes now. Before a deploy, run only a quick sanity check: the card builds, grading is unchanged, nothing crashes. This replaces the 11/16 and 11/19 replay-profit ship gates. Freeze windows and flags with rollback still apply.
 - 11/24 3:17 PM (WeBet, verbatim): "You have to be calculating edge wrong and the math behind candidates top 3 are being chosen from has to be wrong. Fix it now."
@@ -31,7 +34,7 @@ Every change, brief, routine, or build must be checked against this list BEFORE 
 ## 3. Shipping
 - Picks / model / grading / KPI code goes through Grok Build CLI, grok-4.7 at xhigh. (10/06)
 - Every change is flag-gated with a rollback and quick-sanity-tested before shipping (11/24: no long replay gate).
-- No deploys or pushes to main during 2:45–3:30 AM or 9:45–10:30 AM ET (a push to main auto-deploys).
+- No deploys or pushes to main during 2:45–3:30 AM or 9:45–11:05 AM ET (a push to main auto-deploys).
 - No netlify.toml schedule edits without WeBet's approval.
 - No display or copy changes without WeBet's approval. Never write "Alpha" or "Omega" in user-facing copy.
 - Anything that spends credits or changes how data is pulled: send WeBet a one-line plan with the cost per day FIRST.

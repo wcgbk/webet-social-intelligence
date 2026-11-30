@@ -10,7 +10,7 @@ const assert = require('assert');
 const { logit, logistic, blendProb, formulaBlendWeight, formulaModelProb } = require('./netlify/functions/lib/omega-v2/blend');
 const {
   webetaiFormulaEnabled, sportCapEnabled, straightCap05uEnabled, FORMULA_MODELLESS_HAIRCUT, FORMULA_BLEND_W,
-  FORMULA_EDGE_W, FORMULA_STALE_EV, staleEdgeEnabled,
+  FORMULA_EDGE_W, FORMULA_STALE_EV, staleEdgeEnabled, equalSportEnabled,
 } = require('./netlify/functions/lib/omega-v2/constants');
 const {
   annotateCandidate, selectForcedTop3, smoothedNovigStats, buildDebugTrace,
@@ -28,6 +28,7 @@ const COMMENCE = '2026-11-25T00:00:00Z';
 delete process.env.OMEGA_WEBETAI_FORMULA;
 delete process.env.OMEGA_EDGE_SOURCE;
 delete process.env.OMEGA_STALE_EDGE;
+delete process.env.OMEGA_EQUAL_SPORT;
 delete process.env.OMEGA_V2_SPORT_CAP;
 delete process.env.OMEGA_V2_STRAIGHT_CAP_05U;
 
@@ -128,6 +129,8 @@ async function main() {
   assert.strictEqual(staleEdgeEnabled({}), true, 'omitted stale key follows an unset process');
   assert.strictEqual(staleEdgeEnabled({ OMEGA_STALE_EDGE: 'off' }), false);
   close(FORMULA_STALE_EV, 0.03, 'stale cap');
+  assert.strictEqual(equalSportEnabled(), true, 'unset equal-sport rank is on');
+  assert.strictEqual(equalSportEnabled({ OMEGA_EQUAL_SPORT: 'off' }), false);
   for (const off of ['off', '0', 'false', 'no']) {
     assert.strictEqual(webetaiFormulaEnabled({ OMEGA_WEBETAI_FORMULA: off }), false, off);
   }
@@ -350,13 +353,19 @@ async function main() {
   const nhlNeg = side('NHL', 'Cold', 0.5, 0.5);
   assert.ok(nhlPos.evRank >= 0, nhlPos.evRank);
   assert.ok(nhlNeg.evRank < 0, nhlNeg.evRank);
-  const capOn = selectForcedTop3([...nba, nhlPos], opts(baseEnv()));
-  assert.strictEqual(capOn.filter((r) => r.sport === 'NBA').length, 2);
-  assert.strictEqual(capOn.filter((r) => r.sport === 'NHL').length, 1);
-  const capOff = selectForcedTop3([...nba, nhlPos], opts(baseEnv({ OMEGA_V2_SPORT_CAP: 'off' })));
+  const equal = selectForcedTop3([...nba, nhlPos], opts(baseEnv()));
+  assert.strictEqual(equal.length, 3);
+  assert.ok(equal.every((r) => r.sport === 'NBA'), equal.map((r) => r.sport).join(','));
+  const sportCapped = selectForcedTop3([...nba, nhlPos], opts(baseEnv({ OMEGA_EQUAL_SPORT: 'off' })));
+  assert.strictEqual(sportCapped.filter((r) => r.sport === 'NBA').length, 2);
+  assert.strictEqual(sportCapped.filter((r) => r.sport === 'NHL').length, 1);
+  const capOff = selectForcedTop3([...nba, nhlPos], opts(baseEnv({
+    OMEGA_EQUAL_SPORT: 'off',
+    OMEGA_V2_SPORT_CAP: 'off',
+  })));
   assert.strictEqual(capOff.length, 3);
   assert.ok(capOff.every((r) => r.sport === 'NBA'), capOff.map((r) => r.sport).join(','));
-  const fill = selectForcedTop3([...nba, nhlNeg], opts(baseEnv()));
+  const fill = selectForcedTop3([...nba, nhlNeg], opts(baseEnv({ OMEGA_EQUAL_SPORT: 'off' })));
   assert.strictEqual(fill.length, 3);
   assert.ok(fill.every((r) => r.sport === 'NBA'), fill.map((r) => `${r.sport}:${r.evRank}`).join(','));
 

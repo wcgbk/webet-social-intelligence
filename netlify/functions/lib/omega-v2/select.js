@@ -8,7 +8,7 @@ const {
   blendPEnabled, blendWeightFor, blendTrimEnabled, clampWinProb,
   webetaiFormulaEnabled, sportCapEnabled, FORMULA_MODELLESS_HAIRCUT, FORMULA_DOG_CAP_AMERICAN,
   FORMULA_EDGE_W, FORMULA_MODEL_TIE_EV, edgeSourceMode, edgeSourceMarket,
-  FORMULA_STALE_EV, staleEdgeEnabled,
+  FORMULA_STALE_EV, staleEdgeEnabled, equalSportEnabled,
 } = require('./constants');
 const {
   blendProb, modelProbForBlend, formulaModelProb, formulaBlendWeight, canonSport, logit, logistic,
@@ -337,7 +337,7 @@ function applySportCap(list, limit) {
 function selectFormulaTop3(annotated, opts) {
   const pool = formulaPool(annotated, opts);
   const env = opts && opts.env;
-  if (sportCapEnabled(env)) return applySportCap(pool, MAX_STRAIGHTS);
+  if (!equalSportEnabled(env) && sportCapEnabled(env)) return applySportCap(pool, MAX_STRAIGHTS);
   return pool.slice(0, MAX_STRAIGHTS).map((c) => ({ ...c, forced: true }));
 }
 

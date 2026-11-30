@@ -850,9 +850,23 @@ function staleEdgeEnabled(env) {
 }
 
 /**
+ * Rank every sport on price EV. Default on.
+ * QA-1130 card-stake sim, 31 days: the 2-per-sport cap lost less
+ * (−$1,077, 29-34) than an uncapped Pinnacle top 3 (−$1,446, 23-38).
+ * Both lost. The card does not give one sport a reserved seat.
+ * OMEGA_EQUAL_SPORT=off restores OMEGA_V2_SPORT_CAP.
+ */
+const EQUAL_SPORT_ENV = 'OMEGA_EQUAL_SPORT';
+
+function equalSportEnabled(env) {
+  return namedDefaultOn(EQUAL_SPORT_ENV, env);
+}
+
+/**
  * At most 2 straights from one sport when another sport still has a side
- * with EV_rank >= 0. Default on. OMEGA_V2_SPORT_CAP=off fills by EV_rank
- * with no sport limit. Ignored when OMEGA_WEBETAI_FORMULA is off.
+ * with EV_rank >= 0. Used only when OMEGA_EQUAL_SPORT=off.
+ * OMEGA_V2_SPORT_CAP=off fills by EV_rank with no sport limit.
+ * Ignored when OMEGA_WEBETAI_FORMULA is off.
  */
 const SPORT_CAP_ENV = 'OMEGA_V2_SPORT_CAP';
 
@@ -996,6 +1010,8 @@ module.exports = {
   STALE_EDGE_ENV,
   FORMULA_STALE_EV,
   staleEdgeEnabled,
+  EQUAL_SPORT_ENV,
+  equalSportEnabled,
   FORMULA_MODELLESS_HAIRCUT,
   FORMULA_DOG_CAP_AMERICAN,
   FORMULA_SIGMA,

@@ -1,8 +1,9 @@
 'use strict';
 
 // Legacy card fixtures stay on today's rollback path. The formula test
-// deletes this itself so the default-on behaviour is what it checks.
+// deletes these itself so the default-on behaviour is what it checks.
 process.env.OMEGA_WEBETAI_FORMULA = 'off';
+process.env.OMEGA_EDGE_SOURCE = 'off';
 
 /**
  * Omega pipeline v2 test gate.

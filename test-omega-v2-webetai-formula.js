@@ -10,6 +10,7 @@ const assert = require('assert');
 const { logit, logistic, blendProb, formulaBlendWeight, formulaModelProb } = require('./netlify/functions/lib/omega-v2/blend');
 const {
   webetaiFormulaEnabled, sportCapEnabled, straightCap05uEnabled, FORMULA_MODELLESS_HAIRCUT, FORMULA_BLEND_W,
+  FORMULA_EDGE_W,
 } = require('./netlify/functions/lib/omega-v2/constants');
 const {
   annotateCandidate, selectForcedTop3, smoothedNovigStats, buildDebugTrace,
@@ -25,6 +26,7 @@ const AS_OF = Date.parse('2026-11-24T15:00:00Z');
 const COMMENCE = '2026-11-25T00:00:00Z';
 
 delete process.env.OMEGA_WEBETAI_FORMULA;
+delete process.env.OMEGA_EDGE_SOURCE;
 delete process.env.OMEGA_V2_SPORT_CAP;
 delete process.env.OMEGA_V2_STRAIGHT_CAP_05U;
 
@@ -132,7 +134,8 @@ async function main() {
   const pin = 0.54;
   const model = 0.62;
   const w = FORMULA_BLEND_W;
-  close(w, 0.35, 'default weight');
+  close(w, 0.35, 'rollback weight');
+  close(FORMULA_EDGE_W, 0, 'live weight is Pinnacle');
   const z = ((1 - w) * logit(pin)) + (w * logit(model));
   close(blendProb(pin, model, w), logistic(z), 'logit blend');
   assert.strictEqual(formulaBlendWeight('NCAAM', {}), 0.35);
@@ -159,7 +162,14 @@ async function main() {
   close(on.pBet, 0.3, 'no extra longshot trim');
   close(on.pPinnacle, 0.3, 'p_pin stored');
   assert.ok(off.pBet < on.pBet - 0.02, `flag-off still trims (${off.pBet} vs ${on.pBet})`);
-  close(on.evRank, on.ev - FORMULA_MODELLESS_HAIRCUT, 'modelless haircut');
+  close(on.evRank, on.ev, 'market mode does not haircut a model-less side');
+  const haircutOff = annotate({
+    matchup: 'Away @ Home',
+    pick: 'Away ML',
+    odds: 250,
+    calibration: { pCal: 0.3, pMkt: 0.3, pModel: 0.3 },
+  }, baseEnv({ OMEGA_EDGE_SOURCE: 'off' }));
+  close(haircutOff.evRank, haircutOff.ev - FORMULA_MODELLESS_HAIRCUT, 'off restores the modelless haircut');
   process.env.OMEGA_WEBETAI_FORMULA = 'on';
   process.env.OMEGA_V2_STRAIGHT_CAP_05U = 'on';
   assertSameP(on);
@@ -172,9 +182,17 @@ async function main() {
     odds: -110,
     calibration: { pCal: 0.7, pMkt: 0.55, pModel: 0.7 },
   });
-  const expectP = blendProb(0.55, 0.7, 0.35);
-  close(blended.pBet, expectP, 'w=0.35 blend');
-  assert.strictEqual(blended.qualified, true, `blend should clear the post-mix screen (${blended.rejectReason})`);
+  close(blended.pBet, 0.55, 'market p is the Pinnacle no-vig');
+  close(blended.blendW, 0, 'live weight');
+  assert.strictEqual(blended.qualified, true, `market p should clear the post-mix screen (${blended.rejectReason})`);
+  const legacyBlend = annotate({
+    matchup: 'Away @ Home',
+    pick: 'Away ML',
+    odds: -110,
+    calibration: { pCal: 0.7, pMkt: 0.55, pModel: 0.7 },
+  }, baseEnv({ OMEGA_EDGE_SOURCE: 'off' }));
+  close(legacyBlend.pBet, blendProb(0.55, 0.7, 0.35), 'off restores the 0.35 blend');
+  assert.strictEqual(legacyBlend.qualified, true, legacyBlend.rejectReason);
   const screened = annotate({
     matchup: 'Away @ Home',
     pick: 'Away ML',
@@ -228,8 +246,19 @@ async function main() {
     calibration: { pCal: 0.6, pMkt: 0.52, pModel: 0.6 },
   });
   close(standings.pModelBlend, 0.6, 'standings p_model');
-  close(standings.blendW, 0.35, 'NCAAM weight');
-  close(standings.pBet, blendProb(0.52, 0.6, 0.35), 'NCAAM blend');
+  close(standings.blendW, 0, 'NCAAM uses the same market weight');
+  close(standings.pBet, 0.52, 'NCAAM p is Pinnacle');
+  const standingsOff = annotate({
+    sport: 'NCAAM',
+    matchup: 'Lehigh @ Army',
+    pick: 'Lehigh ML',
+    odds: -105,
+    projMethod: 'ncaam-standings',
+    modelProjection: 8.5,
+    calibration: { pCal: 0.6, pMkt: 0.52, pModel: 0.6 },
+  }, baseEnv({ OMEGA_EDGE_SOURCE: 'off' }));
+  close(standingsOff.blendW, 0.35, 'off restores the NCAAM blend weight');
+  close(standingsOff.pBet, blendProb(0.52, 0.6, 0.35), 'off NCAAM blend');
   assert.strictEqual(standings._formulaTrace.projection.kind, 'margin');
   assert.strictEqual(standings._formulaTrace.projection.value, 8.5);
 
@@ -246,9 +275,24 @@ async function main() {
     calibration: { pCal: 0.52, pMkt: 0.52, pModel: 0.52 },
   });
   assert.ok(bare.ev > modeled.ev, `bare EV ${bare.ev} should exceed modeled EV ${modeled.ev}`);
-  assert.ok(modeled.evRank > bare.evRank, `modeled EV_rank ${modeled.evRank} vs bare ${bare.evRank}`);
+  assert.ok(bare.evRank > modeled.evRank, `bare EV_rank ${bare.evRank} vs modeled ${modeled.evRank}`);
   const ranked = selectForcedTop3([bare, modeled], opts(baseEnv()));
-  assert.strictEqual(ranked[0].pick, 'A ML');
+  assert.strictEqual(ranked[0].pick, 'C ML');
+  const rankedOff = selectForcedTop3([
+    annotate({
+      matchup: 'A @ B',
+      pick: 'A ML',
+      odds: 100,
+      calibration: { pCal: 0.53, pMkt: 0.51, pModel: 0.53 },
+    }, baseEnv({ OMEGA_EDGE_SOURCE: 'off' })),
+    annotate({
+      matchup: 'C @ D',
+      pick: 'C ML',
+      odds: 100,
+      calibration: { pCal: 0.52, pMkt: 0.52, pModel: 0.52 },
+    }, baseEnv({ OMEGA_EDGE_SOURCE: 'off' })),
+  ], opts(baseEnv({ OMEGA_EDGE_SOURCE: 'off' })));
+  assert.strictEqual(rankedOff[0].pick, 'A ML');
 
   function side(sport, name, pMkt, pCal) {
     return annotate({

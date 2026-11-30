@@ -765,7 +765,26 @@ function clampWinProb(p, env) {
  *   so a model-less sport is not favoured on a noisy price gap.
  */
 const WEBETAI_FORMULA_ENV = 'OMEGA_WEBETAI_FORMULA';
+/**
+ * Legacy logit weight on p_model. Used only when OMEGA_EDGE_SOURCE=off
+ * (or blend). Do not put this back on the live card.
+ */
 const FORMULA_BLEND_W = 0.35;
+/**
+ * Live weight on p_model inside the logit blend. QA-1130 graded the saved
+ * board (10/31–11/29, 8,188 decided sides). Log loss: Pinnacle no-vig
+ * 0.6275, this 0.35 blend 0.6294, raw model 0.6384. Holdout 11/15–11/29
+ * (n=4,192) was the same order: w=0 0.6348, w=0.35 0.6361, w=1 0.6447.
+ * Every step of model weight was worse on both halves, in every sport.
+ * 0 keeps p = Pinnacle no-vig. The model does not enter win %, edge, EV,
+ * grade, rank, or stake. It breaks ties inside FORMULA_MODEL_TIE_EV only.
+ * OMEGA_EDGE_SOURCE=off restores FORMULA_BLEND_W (0.35).
+ * OMEGA_EDGE_SOURCE=model uses 1 when that side has a projection.
+ */
+const FORMULA_EDGE_W = 0;
+/** Model may break a tie only inside this EV gap (0.1 percentage point). */
+const FORMULA_MODEL_TIE_EV = 0.001;
+const EDGE_SOURCE_ENV = 'OMEGA_EDGE_SOURCE';
 /** One point of EV, subtracted only from the rank of a model-less side. */
 const FORMULA_MODELLESS_HAIRCUT = 0.01;
 /** Longer than +400 is out. +400 itself stays. */
@@ -791,6 +810,30 @@ function namedDefaultOn(name, env) {
 
 function webetaiFormulaEnabled(env) {
   return namedDefaultOn(WEBETAI_FORMULA_ENV, env);
+}
+
+/**
+ * market (unset): p = Pinnacle no-vig, model weight FORMULA_EDGE_W.
+ * off / blend: the 0.35 blend (rollback).
+ * model: p = p_model when a projection exists, else Pinnacle.
+ * A partial env that omits the key follows process.env, same as the formula flag.
+ */
+function edgeSourceMode(env) {
+  const source = env == null ? process.env : env;
+  let raw = source[EDGE_SOURCE_ENV];
+  if ((raw == null || String(raw).trim() === '') && source !== process.env) {
+    const inherited = process.env[EDGE_SOURCE_ENV];
+    if (inherited != null && String(inherited).trim() !== '') raw = inherited;
+  }
+  if (raw == null || String(raw).trim() === '') return 'market';
+  const text = String(raw).trim().toLowerCase();
+  if (text === 'off' || text === '0' || text === 'false' || text === 'no' || text === 'blend') return 'blend';
+  if (text === 'model') return 'model';
+  return 'market';
+}
+
+function edgeSourceMarket(env) {
+  return edgeSourceMode(env) === 'market';
 }
 
 /**
@@ -932,6 +975,11 @@ module.exports = {
   sameDayOnlyEnabled,
   WEBETAI_FORMULA_ENV,
   FORMULA_BLEND_W,
+  FORMULA_EDGE_W,
+  FORMULA_MODEL_TIE_EV,
+  EDGE_SOURCE_ENV,
+  edgeSourceMode,
+  edgeSourceMarket,
   FORMULA_MODELLESS_HAIRCUT,
   FORMULA_DOG_CAP_AMERICAN,
   FORMULA_SIGMA,

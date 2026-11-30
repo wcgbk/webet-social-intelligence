@@ -7,6 +7,7 @@ const {
   evFirstEnabled, evFirstCappedEnabled, rawEvRankEnabled, KELLY_FRACTION,
   blendPEnabled, blendWeightFor, blendTrimEnabled, clampWinProb,
   webetaiFormulaEnabled, sportCapEnabled, FORMULA_MODELLESS_HAIRCUT, FORMULA_DOG_CAP_AMERICAN,
+  FORMULA_EDGE_W, FORMULA_MODEL_TIE_EV, edgeSourceMode, edgeSourceMarket,
 } = require('./constants');
 const {
   blendProb, modelProbForBlend, formulaModelProb, formulaBlendWeight, canonSport, logit, logistic,
@@ -245,11 +246,36 @@ function formulaEvRankOf(row) {
   return Number.isFinite(ev) ? ev : -Infinity;
 }
 
-function compareFormulaRank(a, b) {
+function modelAgree(row) {
+  const model = Number(row && row.pModelBlend);
+  const pin = Number(row && row.pPinnacle);
+  if (!Number.isFinite(model) || !Number.isFinite(pin)) return 0;
+  return model - pin;
+}
+
+/**
+ * Plus-EV first when the card is market-anchored, then EV, edge, and p.
+ * Inside FORMULA_MODEL_TIE_EV the model gap is the tiebreak and cannot
+ * jump a larger EV difference. OMEGA_EDGE_SOURCE=off keeps EV_rank, edge, name.
+ */
+function compareFormulaRank(a, b, env) {
+  if (edgeSourceMarket(env)) {
+    const aPos = Number(a && a.ev) > 0;
+    const bPos = Number(b && b.ev) > 0;
+    if (aPos !== bPos) return aPos ? -1 : 1;
+  }
   const ev = formulaEvRankOf(b) - formulaEvRankOf(a);
+  if (edgeSourceMarket(env) && Math.abs(ev) <= FORMULA_MODEL_TIE_EV) {
+    const gap = modelAgree(b) - modelAgree(a);
+    if (gap) return gap > 0 ? -1 : 1;
+  }
   if (ev) return ev;
   const edge = finiteRank(b && b.edge) - finiteRank(a && a.edge);
   if (edge) return edge;
+  if (edgeSourceMarket(env)) {
+    const p = finiteRank(b && b.pBet) - finiteRank(a && a.pBet);
+    if (p) return p;
+  }
   return String(a && a.pick).localeCompare(String(b && b.pick));
 }
 
@@ -265,15 +291,17 @@ function rowGameKey(row) {
  */
 function formulaPool(annotated, opts) {
   const asOfMs = pregameClockMs(opts);
+  const env = opts && opts.env;
+  const cmp = (a, b) => compareFormulaRank(a, b, env);
   const rows = rankPool(annotated, opts)
     .filter((c) => c && c.qualified !== false && !pastPregameCutoff(c.commenceTime, asOfMs));
   const best = new Map();
   for (const c of rows) {
     const key = rowGameKey(c);
     const prev = best.get(key);
-    if (!prev || compareFormulaRank(c, prev) < 0) best.set(key, c);
+    if (!prev || cmp(c, prev) < 0) best.set(key, c);
   }
-  return [...best.values()].sort(compareFormulaRank);
+  return [...best.values()].sort(cmp);
 }
 
 /**
@@ -337,7 +365,13 @@ function applyFormulaBet(row, candidate, opts, ctx) {
   }
   const pPin = Number.isFinite(Number(ctx.pMkt)) ? Number(ctx.pMkt) : null;
   const pModel = formulaModelProb(candidate, ctx.origPMkt);
-  const w = pModel == null ? 0 : formulaBlendWeight(candidate.sport, env);
+  const mode = edgeSourceMode(env);
+  let w = 0;
+  if (pModel != null) {
+    if (mode === 'model') w = 1;
+    else if (mode === 'blend') w = formulaBlendWeight(candidate.sport, env);
+    else w = Math.min(1, Math.max(0, Number(FORMULA_EDGE_W) || 0));
+  }
   const pFinal = pPin == null ? null : blendProb(pPin, pModel, w, env);
   if (reason == null && pFinal == null) reason = 'no-calibration';
   const dec = ctx.dec;
@@ -346,7 +380,11 @@ function applyFormulaBet(row, candidate, opts, ctx) {
   if (reason == null && priceEdge != null && priceEdge > MAX_EDGE) reason = 'price-edge-over-10pp';
   const priceEv = pFinal == null || !(dec > 1) ? null : (pFinal * dec - 1);
   const modelless = pModel == null;
-  const evRank = priceEv == null ? null : (priceEv - (modelless ? FORMULA_MODELLESS_HAIRCUT : 0));
+  // The haircut existed so a noisy model-less price could not outrank a
+  // blended projection. Market mode has one p for every sport, so the
+  // haircut would bury NCAAM for no reason. =off keeps the 1pp haircut.
+  const haircut = modelless && mode === 'blend' ? FORMULA_MODELLESS_HAIRCUT : 0;
+  const evRank = priceEv == null ? null : (priceEv - haircut);
   const sharp = candidate && candidate._sharp && candidate._sharp.formula;
   const rawP = unclampedFormulaP(pPin, pModel, w);
   const pFloor = rawP != null && pFinal != null && Math.abs(rawP - pFinal) > 1e-9;
@@ -375,7 +413,7 @@ function applyFormulaBet(row, candidate, opts, ctx) {
       priceBand: band ? 'price-band' : null,
       favCap: false,
       movedAgainst: false,
-      modellessHaircut: modelless ? FORMULA_MODELLESS_HAIRCUT : 0,
+      modellessHaircut: haircut,
       pushQ: sharp && sharp.pushQ ? sharp.pushQ : 0,
     },
     qualified: reason == null,

@@ -1017,6 +1017,7 @@ module.exports = {
   FORMULA_SIGMA,
   FORMULA_TOTAL_SIGMA,
   FORMULA_MAX_LINE_DIFF,
+  namedDefaultOn,
   webetaiFormulaEnabled,
   SPORT_CAP_ENV,
   sportCapEnabled,

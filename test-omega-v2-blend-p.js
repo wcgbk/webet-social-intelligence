@@ -143,7 +143,7 @@ async function main() {
   assert.strictEqual(letterFromEv(0.029), 'b');
   assert.strictEqual(letterFromEv(0.01), 'b');
   assert.strictEqual(letterFromEv(0.009), 'c');
-  assert.strictEqual(letterFromEv(-0.04), 'c');
+  assert.strictEqual(letterFromEv(-0.04, { OMEGA_LEAN_GRADE: 'off' }), 'c');
   assert.strictEqual(letterFromEv('3.0%'), 'a');
   assert.strictEqual(letterFromEv('1.0%'), 'b');
   assert.strictEqual(letterFromEv('0.9%'), 'c');

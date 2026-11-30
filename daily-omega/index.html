@@ -1846,8 +1846,9 @@
       });
       const legCount = sortedParlayLegs.length;
 
+      const parlayLean = apiParlay.lean === true || apiParlay.rating === 'lean' || apiParlay.grade === 'Lean';
       html += `<div class="card-section">
-        <div class="card-section-title parlay-sec">Top Parlay</div>`;
+        <div class="card-section-title parlay-sec">Top Parlay${parlayLean ? ' <span class="rating-badge badge-lean">Lean</span>' : ''}</div>`;
 
       for (const rawLeg of sortedParlayLegs) {
         const leg = enrichParlayLeg(rawLeg, picks);

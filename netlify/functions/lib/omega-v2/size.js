@@ -94,7 +94,7 @@ function sizeStraight(candidate, opts) {
   let units = sized.units;
   if (force && candidate && candidate.blendApplied) {
     const letter = letterFromEv(candidate.ev);
-    if (letter === 'c') units = 0.25;
+    if (letter === 'c' || letter === 'lean') units = 0.25;
     else if (letter === 'b' && units > EDGE_B_UNIT_CAP) units = EDGE_B_UNIT_CAP;
   } else if (force && letterFromPrintedEdge(candidate.edge) === 'b' && units > EDGE_B_UNIT_CAP) {
     units = EDGE_B_UNIT_CAP;
@@ -144,7 +144,7 @@ function trimBudget(rows, budget, opts) {
 /**
  * Quarter-Kelly on pBet. f <= 0 or a step under 0.25u prints 0.25u.
  * Cap is 2u, then 0.5u when the printed price edge is a B.
- * A blend row uses the EV letter: C is exactly 0.25u, B stays at 0.5u.
+ * A blend row uses the EV letter: C and Lean are exactly 0.25u, B stays at 0.5u.
  * The 3.5u straight budget trims by 0.25u and never goes under 0.25u.
  * When OMEGA_V2_FILLER is on, a negative price EV (pBet × decimal − 1)
  * is capped at exactly 0.25u and marked filler. The letter is not touched.
@@ -162,7 +162,7 @@ function sizeForcedStraights(selected) {
     if (units > PER_BET_CAP) units = PER_BET_CAP;
     if (row && row.blendApplied) {
       const letter = letterFromEv(row.ev);
-      if (letter === 'c') units = 0.25;
+      if (letter === 'c' || letter === 'lean') units = 0.25;
       else if (letter === 'b' && units > EDGE_B_UNIT_CAP) units = EDGE_B_UNIT_CAP;
     } else if (letterFromPrintedEdge(row.edge) === 'b' && units > EDGE_B_UNIT_CAP) units = EDGE_B_UNIT_CAP;
     const priceEv = priceEvAtBet(row);

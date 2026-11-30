@@ -10,7 +10,7 @@ const { bannedPairReason, sizeParlay, quotedLeg, canonicalPlaceBook, PLACEABLE_B
 const { dkHrLineAgrees } = require('./board');
 const { quarterKellyFromDecimal, priceEvAtBet } = require('./size');
 const { americanJuiceDelta, americanToDecimal, EDGE_B_UNIT_CAP, isEdgeGradeB } = require('../omega-vnext/odds_math');
-const { letterFromPrintedEdge, letterFromEv, confidenceForLetter } = require('./letter');
+const { letterFromPrintedEdge, letterFromEv, confidenceForLetter, leanGradeEnabled } = require('./letter');
 
 const STALE_CENTS = 15;
 
@@ -159,6 +159,20 @@ function stampPrintedLetter(row, notes) {
   }
   if (!letter) return false;
   const conf = confidenceForLetter(letter);
+  if (letter === 'lean') {
+    const same = row.rating === 'lean' && row.grade === 'Lean' && row.qualityGrade === 'lean'
+      && row.lean === true && Number(row.confidence) === conf;
+    if (same) return false;
+    const from = row.rating || row.grade || '?';
+    row.rating = 'lean';
+    row.grade = 'Lean';
+    row.qualityGrade = 'lean';
+    row.lean = true;
+    row.confidence = conf;
+    if (notes) notes.push(`letter ${row.pick || row.side || row.matchup} ${from} -> Lean`);
+    return true;
+  }
+  if (row.lean === true) delete row.lean;
   if (row.rating === letter && row.grade === letter && row.qualityGrade === letter && Number(row.confidence) === conf) {
     return false;
   }
@@ -175,6 +189,7 @@ function toPick(row) {
   const forced = !!row.forced;
   const blend = row.blendApplied === true;
   const rating = blend ? (letterFromEv(row.ev) || 'c') : ratingFor(forced ? row.edge : row.edgeNovig);
+  const lean = rating === 'lean';
   const coverP = forced && row.pBet != null ? row.pBet : row.calibration.pCal;
   const edgePct = forced
     ? (row.edge != null ? pct(row.edge) : null)
@@ -191,9 +206,10 @@ function toPick(row) {
     units: fmtU(row.units),
     unitsNum: row.units,
     stakeUsd: row.stakeUsd,
-    rating,
-    grade: rating,
-    qualityGrade: rating,
+    rating: lean ? 'lean' : rating,
+    grade: lean ? 'Lean' : rating,
+    qualityGrade: lean ? 'lean' : rating,
+    ...(lean ? { lean: true } : {}),
     commenceTime: row.commenceTime || '',
     edgePct,
     priceEdgePct: row.edge != null ? pct(row.edge) : null,
@@ -258,7 +274,11 @@ function toParlay(ticket, scanned) {
   if (!ticket || !ticket.publish) return [];
   const legs = ticket.legs.map((leg) => toPick({ ...leg, units: ticket.units, stakeUsd: ticket.stakeUsd }));
   const markets = legs.map((leg) => marketFamily(leg.betType || leg.market, leg.pick));
+  const anyLean = leanGradeEnabled() && legs.some((leg) => (
+    leg.lean === true || leg.rating === 'lean' || Number(leg.evRaw) < 0
+  ));
   return [{
+    ...(anyLean ? { lean: true, rating: 'lean', grade: 'Lean' } : {}),
     type: `${ticket.legs.length}-leg`,
     units: fmtU(ticket.units),
     unitsNum: ticket.units,
@@ -563,7 +583,7 @@ function autoCorrectCard(card, opts) {
     for (const p of picks) {
       if (stampPrintedLetter(p, notes)) gradeMoved = true;
       if ((p.blendApplied === true || p.pBlend != null)
-        && letterFromEv(p.evRaw != null && p.evRaw !== '' ? p.evRaw : p.ev) === 'c'
+        && ['c', 'lean'].includes(letterFromEv(p.evRaw != null && p.evRaw !== '' ? p.evRaw : p.ev))
         && unitsOf(p) > 0.25 + 1e-9) {
         p.units = '0.25u';
         if (Object.prototype.hasOwnProperty.call(p, 'unitsNum')) p.unitsNum = 0.25;

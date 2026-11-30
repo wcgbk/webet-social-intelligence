@@ -16,8 +16,9 @@ const {
   annotateCandidate, selectForcedTop3, smoothedNovigStats, buildDebugTrace,
 } = require('./netlify/functions/lib/omega-v2/select');
 const { sizeForcedStraights, quarterKellyFromDecimal } = require('./netlify/functions/lib/omega-v2/size');
-const { toPick, autoCorrectCard } = require('./netlify/functions/lib/omega-v2/guards');
-const { letterFromEv } = require('./netlify/functions/lib/omega-v2/letter');
+const { toPick, toParlay, autoCorrectCard } = require('./netlify/functions/lib/omega-v2/guards');
+const { letterFromEv, leanGradeEnabled } = require('./netlify/functions/lib/omega-v2/letter');
+const { buildForcedParlay } = require('./netlify/functions/lib/omega-v2/parlay');
 const { americanToDecimal } = require('./netlify/functions/lib/omega-vnext/odds_math');
 const { convertSigmaProb, normCdfOpen, formulaSigma } = require('./netlify/functions/lib/omega-v2/key_convert');
 const { buildCard } = require('./netlify/functions/lib/omega-v2/pipeline');
@@ -29,6 +30,7 @@ delete process.env.OMEGA_WEBETAI_FORMULA;
 delete process.env.OMEGA_EDGE_SOURCE;
 delete process.env.OMEGA_STALE_EDGE;
 delete process.env.OMEGA_EQUAL_SPORT;
+delete process.env.OMEGA_LEAN_GRADE;
 delete process.env.OMEGA_V2_SPORT_CAP;
 delete process.env.OMEGA_V2_STRAIGHT_CAP_05U;
 
@@ -113,7 +115,7 @@ function assertSameP(annotated) {
   const sized = sizeForcedStraights([annotated])[0];
   const kelly = quarterKellyFromDecimal(annotated.pBet, dec, 2, { floorToQuarter: true });
   let expectUnits = kelly.units >= 0.25 ? kelly.units : 0.25;
-  if (letterFromEv(annotated.ev) === 'c') expectUnits = 0.25;
+  if (letterFromEv(annotated.ev) === 'c' || letterFromEv(annotated.ev) === 'lean') expectUnits = 0.25;
   else if (letterFromEv(annotated.ev) === 'b' && expectUnits > 0.5) expectUnits = 0.5;
   if (expectUnits > 0.5) expectUnits = 0.5;
   close(sized.units, expectUnits, 'stake uses p_final');
@@ -131,6 +133,8 @@ async function main() {
   close(FORMULA_STALE_EV, 0.03, 'stale cap');
   assert.strictEqual(equalSportEnabled(), true, 'unset equal-sport rank is on');
   assert.strictEqual(equalSportEnabled({ OMEGA_EQUAL_SPORT: 'off' }), false);
+  assert.strictEqual(leanGradeEnabled(), true, 'unset lean grade is on');
+  assert.strictEqual(leanGradeEnabled({ OMEGA_LEAN_GRADE: 'off' }), false);
   for (const off of ['off', '0', 'false', 'no']) {
     assert.strictEqual(webetaiFormulaEnabled({ OMEGA_WEBETAI_FORMULA: off }), false, off);
   }
@@ -353,6 +357,56 @@ async function main() {
   const nhlNeg = side('NHL', 'Cold', 0.5, 0.5);
   assert.ok(nhlPos.evRank >= 0, nhlPos.evRank);
   assert.ok(nhlNeg.evRank < 0, nhlNeg.evRank);
+  const plus = annotate({
+    matchup: 'Plus Away @ Plus Home',
+    pick: 'Plus ML',
+    odds: -110,
+    calibration: { pCal: 0.53, pMkt: 0.53, pModel: 0.53 },
+  });
+  const negA = annotate({
+    matchup: 'Neg A Away @ Neg A Home',
+    pick: 'Neg A ML',
+    odds: -110,
+    calibration: { pCal: 0.48, pMkt: 0.48, pModel: 0.48 },
+  });
+  const negB = annotate({
+    matchup: 'Neg B Away @ Neg B Home',
+    pick: 'Neg B ML',
+    odds: -110,
+    calibration: { pCal: 0.47, pMkt: 0.47, pModel: 0.47 },
+  });
+  assert.ok(plus.ev > 0 && negA.ev < 0 && negB.ev < 0);
+  assert.strictEqual(letterFromEv(negA.ev), 'lean');
+  assert.strictEqual(letterFromEv(negA.ev, { OMEGA_LEAN_GRADE: 'off' }), 'c');
+  const negSized = sizeForcedStraights([negA])[0];
+  assert.strictEqual(negSized.units, 0.25);
+  assert.ok(negSized.units <= 0.5);
+  const negPick = toPick(negSized);
+  assert.strictEqual(negPick.lean, true);
+  assert.strictEqual(negPick.rating, 'lean');
+  assert.strictEqual(negPick.grade, 'Lean');
+  assert.strictEqual(negPick.qualityGrade, 'lean');
+  assert.ok(!['a', 'b', 'c'].includes(negPick.rating));
+  const leanOrder = selectForcedTop3([negA, plus, negB], opts(baseEnv()));
+  assert.strictEqual(leanOrder[0].pick, 'Plus ML');
+  const leanTicket = toParlay(buildForcedParlay(sizeForcedStraights([plus, negA, negB])), 3);
+  assert.strictEqual(leanTicket.length, 1);
+  assert.strictEqual(leanTicket[0].lean, true);
+  assert.strictEqual(leanTicket[0].rating, 'lean');
+  assert.strictEqual(leanTicket[0].grade, 'Lean');
+  assert.ok(leanTicket[0].legs.some((leg) => leg.rating === 'lean'));
+  process.env.OMEGA_LEAN_GRADE = 'off';
+  const cPick = toPick(sizeForcedStraights([annotate({
+    matchup: 'Neg A Away @ Neg A Home',
+    pick: 'Neg A ML',
+    odds: -110,
+    calibration: { pCal: 0.48, pMkt: 0.48, pModel: 0.48 },
+  })])[0]);
+  assert.strictEqual(cPick.rating, 'c');
+  assert.strictEqual(cPick.grade, 'c');
+  assert.strictEqual(cPick.lean, undefined);
+  delete process.env.OMEGA_LEAN_GRADE;
+
   const equal = selectForcedTop3([...nba, nhlPos], opts(baseEnv()));
   assert.strictEqual(equal.length, 3);
   assert.ok(equal.every((r) => r.sport === 'NBA'), equal.map((r) => r.sport).join(','));

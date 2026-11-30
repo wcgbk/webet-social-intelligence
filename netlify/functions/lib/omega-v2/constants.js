@@ -785,6 +785,15 @@ const FORMULA_EDGE_W = 0;
 /** Model may break a tie only inside this EV gap (0.1 percentage point). */
 const FORMULA_MODEL_TIE_EV = 0.001;
 const EDGE_SOURCE_ENV = 'OMEGA_EDGE_SOURCE';
+/**
+ * A DK/HR price more than 3% EV above Pinnacle no-vig is not a bet.
+ * QA-1130, flat 1u, 10/31–11/29: pin EV 3–5% was 1-8 (−6.9u),
+ * 5–10% was 0-6 (−6u), above 10% was 0-10 (−10u). The 0–1% bucket
+ * was 59-35 (+0.9u). Those large gaps are stale prices.
+ * OMEGA_STALE_EDGE=off lets them rank again.
+ */
+const STALE_EDGE_ENV = 'OMEGA_STALE_EDGE';
+const FORMULA_STALE_EV = 0.03;
 /** One point of EV, subtracted only from the rank of a model-less side. */
 const FORMULA_MODELLESS_HAIRCUT = 0.01;
 /** Longer than +400 is out. +400 itself stays. */
@@ -834,6 +843,10 @@ function edgeSourceMode(env) {
 
 function edgeSourceMarket(env) {
   return edgeSourceMode(env) === 'market';
+}
+
+function staleEdgeEnabled(env) {
+  return namedDefaultOn(STALE_EDGE_ENV, env);
 }
 
 /**
@@ -980,6 +993,9 @@ module.exports = {
   EDGE_SOURCE_ENV,
   edgeSourceMode,
   edgeSourceMarket,
+  STALE_EDGE_ENV,
+  FORMULA_STALE_EV,
+  staleEdgeEnabled,
   FORMULA_MODELLESS_HAIRCUT,
   FORMULA_DOG_CAP_AMERICAN,
   FORMULA_SIGMA,

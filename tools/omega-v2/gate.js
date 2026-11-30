@@ -4,6 +4,7 @@
 // deletes these itself so the default-on behaviour is what it checks.
 process.env.OMEGA_WEBETAI_FORMULA = 'off';
 process.env.OMEGA_EDGE_SOURCE = 'off';
+process.env.OMEGA_STALE_EDGE = 'off';
 
 /**
  * Omega pipeline v2 test gate.

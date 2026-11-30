@@ -10,7 +10,7 @@ const assert = require('assert');
 const { logit, logistic, blendProb, formulaBlendWeight, formulaModelProb } = require('./netlify/functions/lib/omega-v2/blend');
 const {
   webetaiFormulaEnabled, sportCapEnabled, straightCap05uEnabled, FORMULA_MODELLESS_HAIRCUT, FORMULA_BLEND_W,
-  FORMULA_EDGE_W,
+  FORMULA_EDGE_W, FORMULA_STALE_EV, staleEdgeEnabled,
 } = require('./netlify/functions/lib/omega-v2/constants');
 const {
   annotateCandidate, selectForcedTop3, smoothedNovigStats, buildDebugTrace,
@@ -27,6 +27,7 @@ const COMMENCE = '2026-11-25T00:00:00Z';
 
 delete process.env.OMEGA_WEBETAI_FORMULA;
 delete process.env.OMEGA_EDGE_SOURCE;
+delete process.env.OMEGA_STALE_EDGE;
 delete process.env.OMEGA_V2_SPORT_CAP;
 delete process.env.OMEGA_V2_STRAIGHT_CAP_05U;
 
@@ -123,6 +124,10 @@ async function main() {
   assert.strictEqual(webetaiFormulaEnabled({}), true, 'omitted key is on when the process is unset');
   assert.strictEqual(sportCapEnabled(), true);
   assert.strictEqual(straightCap05uEnabled(), true);
+  assert.strictEqual(staleEdgeEnabled(), true, 'unset stale screen is on');
+  assert.strictEqual(staleEdgeEnabled({}), true, 'omitted stale key follows an unset process');
+  assert.strictEqual(staleEdgeEnabled({ OMEGA_STALE_EDGE: 'off' }), false);
+  close(FORMULA_STALE_EV, 0.03, 'stale cap');
   for (const off of ['off', '0', 'false', 'no']) {
     assert.strictEqual(webetaiFormulaEnabled({ OMEGA_WEBETAI_FORMULA: off }), false, off);
   }
@@ -184,13 +189,24 @@ async function main() {
   });
   close(blended.pBet, 0.55, 'market p is the Pinnacle no-vig');
   close(blended.blendW, 0, 'live weight');
-  assert.strictEqual(blended.qualified, true, `market p should clear the post-mix screen (${blended.rejectReason})`);
+  assert.ok(blended.ev > FORMULA_STALE_EV, blended.ev);
+  assert.strictEqual(blended.rejectReason, 'stale-edge');
+  assert.strictEqual(blended.qualified, false);
+  const modest = annotate({
+    matchup: 'Away @ Home',
+    pick: 'Away ML',
+    odds: -110,
+    calibration: { pCal: 0.53, pMkt: 0.53, pModel: 0.6 },
+  });
+  close(modest.pBet, 0.53, 'modest market p');
+  assert.ok(modest.ev > 0 && modest.ev <= FORMULA_STALE_EV, modest.ev);
+  assert.strictEqual(modest.qualified, true, modest.rejectReason);
   const legacyBlend = annotate({
     matchup: 'Away @ Home',
     pick: 'Away ML',
     odds: -110,
     calibration: { pCal: 0.7, pMkt: 0.55, pModel: 0.7 },
-  }, baseEnv({ OMEGA_EDGE_SOURCE: 'off' }));
+  }, baseEnv({ OMEGA_EDGE_SOURCE: 'off', OMEGA_STALE_EDGE: 'off' }));
   close(legacyBlend.pBet, blendProb(0.55, 0.7, 0.35), 'off restores the 0.35 blend');
   assert.strictEqual(legacyBlend.qualified, true, legacyBlend.rejectReason);
   const screened = annotate({
@@ -219,10 +235,35 @@ async function main() {
       calibration: okOdds > 0
         ? { pCal: 0.25, pMkt: 0.25, pModel: 0.25 }
         : { pCal: 0.78, pMkt: 0.78, pModel: 0.78 },
-    });
+    }, baseEnv({ OMEGA_STALE_EDGE: 'off' }));
     assert.strictEqual(kept.qualified, true, `${okOdds} ${kept.rejectReason}`);
     assert.strictEqual(kept.favCapFill, undefined);
   }
+  const hot = annotate({
+    matchup: 'Hot Away @ Hot Home',
+    pick: 'Hot ML',
+    odds: -110,
+    calibration: { pCal: 0.55, pMkt: 0.55, pModel: 0.55 },
+  });
+  const warm = [0, 1, 2].map((i) => annotate({
+    matchup: `Warm ${i} Away @ Warm ${i} Home`,
+    pick: `Warm ${i} ML`,
+    odds: -110,
+    calibration: { pCal: 0.53, pMkt: 0.53, pModel: 0.53 },
+  }));
+  assert.strictEqual(hot.qualified, false);
+  const staleCard = selectForcedTop3([hot, ...warm], opts(baseEnv()));
+  assert.strictEqual(staleCard.length, 3);
+  assert.ok(staleCard.every((r) => r.pick.startsWith('Warm')), staleCard.map((r) => r.pick).join(','));
+  const hotOff = annotate({
+    matchup: 'Hot Away @ Hot Home',
+    pick: 'Hot ML',
+    odds: -110,
+    calibration: { pCal: 0.55, pMkt: 0.55, pModel: 0.55 },
+  }, baseEnv({ OMEGA_STALE_EDGE: 'off' }));
+  assert.strictEqual(hotOff.qualified, true, hotOff.rejectReason);
+  const staleOff = selectForcedTop3([hotOff, ...warm], opts(baseEnv({ OMEGA_STALE_EDGE: 'off' })));
+  assert.strictEqual(staleOff[0].pick, 'Hot ML');
 
   const anchor = annotate({
     sport: 'NCAAM',
@@ -262,21 +303,22 @@ async function main() {
   assert.strictEqual(standings._formulaTrace.projection.kind, 'margin');
   assert.strictEqual(standings._formulaTrace.projection.value, 8.5);
 
+  const rankEnv = baseEnv({ OMEGA_STALE_EDGE: 'off' });
   const modeled = annotate({
     matchup: 'A @ B',
     pick: 'A ML',
     odds: 100,
     calibration: { pCal: 0.53, pMkt: 0.51, pModel: 0.53 },
-  });
+  }, rankEnv);
   const bare = annotate({
     matchup: 'C @ D',
     pick: 'C ML',
     odds: 100,
     calibration: { pCal: 0.52, pMkt: 0.52, pModel: 0.52 },
-  });
+  }, rankEnv);
   assert.ok(bare.ev > modeled.ev, `bare EV ${bare.ev} should exceed modeled EV ${modeled.ev}`);
   assert.ok(bare.evRank > modeled.evRank, `bare EV_rank ${bare.evRank} vs modeled ${modeled.evRank}`);
-  const ranked = selectForcedTop3([bare, modeled], opts(baseEnv()));
+  const ranked = selectForcedTop3([bare, modeled], opts(rankEnv));
   assert.strictEqual(ranked[0].pick, 'C ML');
   const rankedOff = selectForcedTop3([
     annotate({
@@ -284,14 +326,14 @@ async function main() {
       pick: 'A ML',
       odds: 100,
       calibration: { pCal: 0.53, pMkt: 0.51, pModel: 0.53 },
-    }, baseEnv({ OMEGA_EDGE_SOURCE: 'off' })),
+    }, baseEnv({ OMEGA_EDGE_SOURCE: 'off', OMEGA_STALE_EDGE: 'off' })),
     annotate({
       matchup: 'C @ D',
       pick: 'C ML',
       odds: 100,
       calibration: { pCal: 0.52, pMkt: 0.52, pModel: 0.52 },
-    }, baseEnv({ OMEGA_EDGE_SOURCE: 'off' })),
-  ], opts(baseEnv({ OMEGA_EDGE_SOURCE: 'off' })));
+    }, baseEnv({ OMEGA_EDGE_SOURCE: 'off', OMEGA_STALE_EDGE: 'off' })),
+  ], opts(baseEnv({ OMEGA_EDGE_SOURCE: 'off', OMEGA_STALE_EDGE: 'off' })));
   assert.strictEqual(rankedOff[0].pick, 'A ML');
 
   function side(sport, name, pMkt, pCal) {
@@ -301,7 +343,7 @@ async function main() {
       pick: `${name} ML`,
       odds: -110,
       calibration: { pCal, pMkt, pModel: pCal },
-    });
+    }, baseEnv({ OMEGA_STALE_EDGE: 'off' }));
   }
   const nba = [side('NBA', 'One', 0.56, 0.6), side('NBA', 'Two', 0.56, 0.6), side('NBA', 'Three', 0.56, 0.6)];
   const nhlPos = side('NHL', 'Ice', 0.53, 0.55);
@@ -666,7 +708,7 @@ async function main() {
   });
   assert.strictEqual(circaOff.qualified, true, circaOff.rejectReason || 'off path keeps a circa fair');
 
-  const trace = buildDebugTrace([on, blended, anchor], [blended], opts(baseEnv()));
+  const trace = buildDebugTrace([on, modest, anchor], [modest], opts(baseEnv()));
   assert.strictEqual(trace.formula, true);
   assert.ok(trace.bestBySport.NBA);
   assert.ok(trace.note.includes('EV_rank = EV - 0.01'));

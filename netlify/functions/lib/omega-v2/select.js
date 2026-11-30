@@ -8,6 +8,7 @@ const {
   blendPEnabled, blendWeightFor, blendTrimEnabled, clampWinProb,
   webetaiFormulaEnabled, sportCapEnabled, FORMULA_MODELLESS_HAIRCUT, FORMULA_DOG_CAP_AMERICAN,
   FORMULA_EDGE_W, FORMULA_MODEL_TIE_EV, edgeSourceMode, edgeSourceMarket,
+  FORMULA_STALE_EV, staleEdgeEnabled,
 } = require('./constants');
 const {
   blendProb, modelProbForBlend, formulaModelProb, formulaBlendWeight, canonSport, logit, logistic,
@@ -379,6 +380,9 @@ function applyFormulaBet(row, candidate, opts, ctx) {
   const priceEdge = pFinal == null ? null : (pFinal - priceImplied);
   if (reason == null && priceEdge != null && priceEdge > MAX_EDGE) reason = 'price-edge-over-10pp';
   const priceEv = pFinal == null || !(dec > 1) ? null : (pFinal * dec - 1);
+  if (reason == null && staleEdgeEnabled(env) && priceEv != null && priceEv > FORMULA_STALE_EV) {
+    reason = 'stale-edge';
+  }
   const modelless = pModel == null;
   // The haircut existed so a noisy model-less price could not outrank a
   // blended projection. Market mode has one p for every sport, so the
@@ -414,6 +418,7 @@ function applyFormulaBet(row, candidate, opts, ctx) {
       favCap: false,
       movedAgainst: false,
       modellessHaircut: haircut,
+      staleEdge: reason === 'stale-edge',
       pushQ: sharp && sharp.pushQ ? sharp.pushQ : 0,
     },
     qualified: reason == null,

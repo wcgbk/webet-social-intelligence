@@ -7,6 +7,7 @@ process.env.OMEGA_EDGE_SOURCE = 'off';
 process.env.OMEGA_STALE_EDGE = 'off';
 process.env.OMEGA_EQUAL_SPORT = 'off';
 process.env.OMEGA_LEAN_GRADE = 'off';
+process.env.OMEGA_CLV_MOVED_LINE = 'off';
 
 /**
  * Omega pipeline v2 test gate.

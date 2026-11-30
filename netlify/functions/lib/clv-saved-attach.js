@@ -5,18 +5,23 @@
  * OMEGA_CLV_SAVED_ATTACH defaults on. =off leaves the feed miss unchanged.
  * Sources, in order: the card pick's saved quote (or the 3 AM summary row),
  * clv.odds_snapshots from capture-closes-3am, then a saved-board event.
- * Sport, teams, market, side, and line must match. While OMEGA_CLV_LINE_MATCH
- * is on, a different number is not a close. No Odds API calls.
+ * Sport, teams, market, and side must match. OMEGA_CLV_MOVED_LINE (default
+ * on) attaches the last saved Pinnacle number when the point moved
+ * (Over 47.5 vs 48, Over 222.5 vs 223.5). closingLine and closingOdds are
+ * that posted number. CLV shifts the close no-vig onto the bet number
+ * (clv-line-adj.js). A side flip or a move past the sport cap keeps the
+ * close fields and leaves CLV null. OMEGA_CLV_MOVED_LINE=off, with
+ * OMEGA_CLV_LINE_MATCH on, requires an exact point again. No Odds API calls.
  *
  * Backfill (same track-clv-omega entrypoint, saved data only, idempotent):
- *   POST /.netlify/functions/track-clv-omega?backfill=2026-11-18..2026-11-24
+ *   POST /.netlify/functions/track-clv-omega?backfill=2026-11-18..2026-11-29
  *   POST /.netlify/functions/track-clv-omega?days=7
- *   POST body {"backfill":"2026-11-18..2026-11-24"} or {"days":7}
+ *   POST body {"backfill":"2026-11-18..2026-11-29"} or {"days":7}
  * A pick that already has closing odds, a closing line, or CLV is not rewritten.
  */
 
 const C = require('./closes-3am');
-const { savedClvAttachEnabled, clvLineMatchEnabled } = require('./default_on_flag');
+const { savedClvAttachEnabled, clvLineMatchEnabled, clvMovedLineEnabled } = require('./default_on_flag');
 const { etYmd, addDays } = require('./clv-supabase');
 
 const LINE_EPS = 1e-6;
@@ -188,6 +193,7 @@ function toClose(quote, stamp) {
     anchorBook: 'pinnacle',
     savedAttach: true,
     closeSnapshotAt: stamp || quote.closeSnapshotAt || null,
+    closeFallback: quote.closeFallback || null,
   };
 }
 
@@ -195,9 +201,10 @@ function closeFromEvent(event, pick, env, lineMatchOn) {
   if (!event || !gameMatchesPick(event, pick, env)) return null;
   const quote = C.quoteFromEvent(event, pick, env);
   if (!quote || quote.closingOdds == null || quote.oppOdds == null) return null;
-  if (lineMatchOn && quote.closeFallback === 'posted-line') return null;
+  const moved = clvMovedLineEnabled(env);
+  if (lineMatchOn && !moved && quote.closeFallback === 'posted-line') return null;
   const market = C.pickMarket(pick);
-  if (lineMatchOn && market !== 'h2h') {
+  if (lineMatchOn && !moved && market !== 'h2h') {
     const want = betLineNumber(pick);
     if (!exactLine(want, quote.closingLine)) return null;
   }

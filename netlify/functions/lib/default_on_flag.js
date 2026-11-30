@@ -165,6 +165,27 @@ function savedClvAttachEnabled(env) {
   return defaultOnFlag('OMEGA_CLV_SAVED_ATTACH', env);
 }
 
+/**
+ * A saved Pinnacle close at a different spread or total still attaches.
+ * CLV then uses the line-move shift in clv-line-adj.js: move the close
+ * no-vig onto the bet's number, CLV = shifted close no-vig − bet no-vig.
+ * A spread side flip or a move past the sport cap keeps the closing
+ * number and price and leaves CLV null.
+ * off / 0 / false / no requires an exact point again.
+ * A partial env that omits the key follows process.env.
+ */
+function clvMovedLineEnabled(env) {
+  const source = env == null ? process.env : env;
+  let raw = source.OMEGA_CLV_MOVED_LINE;
+  if ((raw == null || String(raw).trim() === '') && source !== process.env) {
+    const inherited = process.env.OMEGA_CLV_MOVED_LINE;
+    if (inherited != null && String(inherited).trim() !== '') raw = inherited;
+  }
+  if (raw == null || String(raw).trim() === '') return true;
+  const text = String(raw).trim().toLowerCase();
+  return text !== 'off' && text !== '0' && text !== 'false' && text !== 'no';
+}
+
 module.exports = {
   defaultOnFlag,
   verifyCleanStampEnabled,
@@ -188,4 +209,5 @@ module.exports = {
   pullCreditsPersistEnabled,
   pullResumeEnabled,
   savedClvAttachEnabled,
+  clvMovedLineEnabled,
 };

@@ -144,12 +144,15 @@ async function writeWeeklyObserver(store, dateISO, forceWeekly) {
 // Saved Pinnacle attach (OMEGA_CLV_SAVED_ATTACH, default on). When the odds
 // feed no longer has the game, closing odds, closing line, and CLV are filled
 // from clv.odds_snapshots (source odds-master-board:capture-closes-3am) or the
-// card pick's saved quote. The line must match exactly while
-// OMEGA_CLV_LINE_MATCH is on. =off keeps the feed-miss nulls.
+// card pick's saved quote. OMEGA_CLV_MOVED_LINE (default on) keeps a
+// different spread or total: record that closing line and price, then
+// score CLV by shifting the close no-vig onto the bet number. A side
+// flip or a move past the sport cap leaves CLV null. =off requires an
+// exact point while OMEGA_CLV_LINE_MATCH is on.
 // Backfill rewrites only null closes. It does not call the Odds API.
-//   POST /.netlify/functions/track-clv-omega?backfill=2026-11-18..2026-11-24
+//   POST /.netlify/functions/track-clv-omega?backfill=2026-11-18..2026-11-29
 //   POST /.netlify/functions/track-clv-omega?days=7
-//   POST body {"backfill":"2026-11-18..2026-11-24"} or {"days":7}
+//   POST body {"backfill":"2026-11-18..2026-11-29"} or {"days":7}
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',

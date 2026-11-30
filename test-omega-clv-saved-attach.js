@@ -11,6 +11,8 @@ const { gradePowerClv } = require('./netlify/functions/lib/omega-vnext/clv_grade
 const TIP = '2026-11-18T00:30:00Z';
 const NOW = '2026-11-24T16:00:00Z';
 const SOURCE = 'odds-master-board:capture-closes-3am';
+delete process.env.OMEGA_CLV_MOVED_LINE;
+
 const ENV = {
   OMEGA_CLV_TRUE_CLOSE: 'off',
   OMEGA_V2_PICK_CLV: 'off',
@@ -145,9 +147,23 @@ async function main() {
   const mismatch = await runTrack(mismatchStore, ENV, asSaved(spreadSnaps(-2.5, -110, -110)));
   assert.strictEqual(mismatch.res.statusCode, 200);
   const missed = mismatchStore.data['clv-2026-11-18'].picks[0];
-  assert.strictEqual(missed.closingOdds, null);
-  assert.strictEqual(missed.closingLine, null);
-  assert.strictEqual(missed.clv, null);
+  assert.strictEqual(missed.closingOdds, '-110');
+  assert.strictEqual(missed.closingLine, -2.5);
+  assert.strictEqual(missed.clv, null, 'NHL spread move is past the cap, so CLV stays null');
+  assert.strictEqual(missed.closeFallback, 'posted-line');
+
+  const movedOffStore = memoryStore({
+    'picks-2026-11-18': { picks: [leafsPick()] },
+  });
+  const movedOff = await runTrack(
+    movedOffStore,
+    Object.assign({ OMEGA_CLV_MOVED_LINE: 'off' }, ENV),
+    asSaved(spreadSnaps(-2.5, -110, -110)),
+  );
+  const movedOffRow = movedOffStore.data['clv-2026-11-18'].picks[0];
+  assert.strictEqual(movedOffRow.closingOdds, null);
+  assert.strictEqual(movedOffRow.closingLine, null);
+  assert.strictEqual(movedOffRow.clv, null);
 
   const offStore = memoryStore({
     'picks-2026-11-18': { picks: [leafsPick()] },
@@ -173,7 +189,56 @@ async function main() {
     closingLine: -2.5,
     oppOdds: -110,
   }), { games: [], snapshots: [], events: [] }, ENV);
-  assert.strictEqual(quotedMismatch, null);
+  assert.strictEqual(quotedMismatch && quotedMismatch.sideOdds, -110);
+  assert.strictEqual(quotedMismatch.closingLine, -2.5);
+  assert.strictEqual(quotedMismatch.closeFallback, 'posted-line');
+  const quotedOff = resolveSavedClose(leafsPick({
+    closingOdds: -110,
+    closingLine: -2.5,
+    oppOdds: -110,
+  }), { games: [], snapshots: [], events: [] }, Object.assign({ OMEGA_CLV_MOVED_LINE: 'off' }, ENV));
+  assert.strictEqual(quotedOff, null);
+
+  const nbaStore = memoryStore({
+    'picks-2026-11-18': { picks: [{
+      sport: 'NBA',
+      matchup: 'Boston Celtics @ Miami Heat',
+      pick: 'Over 222.5',
+      betType: 'Total',
+      odds: '-110',
+      units: '0.5u',
+      commenceTime: TIP,
+    }] },
+  });
+  const nbaSnaps = {
+    games: [{
+      game_id: 'bos-mia',
+      sport: 'NBA',
+      home_team: 'Miami Heat',
+      away_team: 'Boston Celtics',
+      commence_time: TIP,
+    }],
+    snapshots: [
+      {
+        game_id: 'bos-mia', sport: 'NBA', book: 'pinnacle', market: 'totals',
+        side: 'Over', point: 223.5, price: -110,
+        line_type: 'closing', snapshot_ts: '2026-11-18T00:20:00Z', source: SOURCE,
+      },
+      {
+        game_id: 'bos-mia', sport: 'NBA', book: 'pinnacle', market: 'totals',
+        side: 'Under', point: 223.5, price: -110,
+        line_type: 'closing', snapshot_ts: '2026-11-18T00:20:00Z', source: SOURCE,
+      },
+    ],
+  };
+  const nba = await runTrack(nbaStore, ENV, asSaved(nbaSnaps));
+  assert.strictEqual(nba.res.statusCode, 200);
+  const nbaRow = nbaStore.data['clv-2026-11-18'].picks[0];
+  assert.strictEqual(nbaRow.closingOdds, '-110');
+  assert.strictEqual(nbaRow.closingLine, 223.5);
+  assert.strictEqual(nbaRow.clvMethod, 'converted');
+  assert.ok(nbaRow.clv != null && nbaRow.clv > 0, nbaRow.clv);
+  assert.ok(nba.urls.every((href) => !href.includes('the-odds-api.com')));
 
   const kept = {
     pick: 'Toronto Maple Leafs -1.5',

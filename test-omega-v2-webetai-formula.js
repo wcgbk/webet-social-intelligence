@@ -31,6 +31,7 @@ delete process.env.OMEGA_EDGE_SOURCE;
 delete process.env.OMEGA_STALE_EDGE;
 delete process.env.OMEGA_EQUAL_SPORT;
 delete process.env.OMEGA_LEAN_GRADE;
+delete process.env.OMEGA_TWO_IF_THIN;
 delete process.env.OMEGA_V2_SPORT_CAP;
 delete process.env.OMEGA_V2_STRAIGHT_CAP_05U;
 

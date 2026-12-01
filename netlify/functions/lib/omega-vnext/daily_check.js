@@ -17,6 +17,7 @@ const { replayNoWrite } = require('./no_write');
 const { opsAlert } = require('./ops_alert');
 const { americanToDecimal, americanToImplied, etCalendarDate } = require('./odds_math');
 const { stakeUsd } = require('../omega-v2/size');
+const { cardIsThinDay } = require('../omega-v2/constants');
 const { SITE_ID, BLOB_STORE } = require('./config');
 const { blobRestUrl } = require('./blob_key');
 const { resolveFetch } = require('./audit_log');
@@ -375,18 +376,28 @@ function worstStatus(list) {
   return best;
 }
 
-function assessCardShape(card, dateISO) {
+function assessCardShape(card, dateISO, env) {
   if (!card || typeof card !== 'object' || Array.isArray(card)) {
     return { status: 'fail', code: 'card-missing' };
   }
   const issues = [];
   if (!generatedBeforeDeadline(card.generatedAt, dateISO)) issues.push('generated-after-1100-et');
   const picks = straightsOf(card);
-  if (picks.length !== 3) issues.push('straight-count');
   const ticket = parlayTicket(card);
   const legs = ticket && Array.isArray(ticket.legs) ? ticket.legs.filter(Boolean) : [];
-  if (legs.length !== 3) issues.push('parlay-leg-count');
-  else if (picks.length === 3 && !sameMultiset(picks, legs, false)) issues.push('parlay-legs-differ');
+  const thin = cardIsThinDay(card, env);
+  if (thin && picks.length >= 1 && picks.length <= 2) {
+    if (picks.length === 2) {
+      if (legs.length !== 2) issues.push('parlay-leg-count');
+      else if (!sameMultiset(picks, legs, false)) issues.push('parlay-legs-differ');
+    } else if (legs.length && !sameMultiset(picks, legs, false)) {
+      issues.push('parlay-legs-differ');
+    }
+  } else {
+    if (picks.length !== 3) issues.push('straight-count');
+    if (legs.length !== 3) issues.push('parlay-leg-count');
+    else if (picks.length === 3 && !sameMultiset(picks, legs, false)) issues.push('parlay-legs-differ');
+  }
   if (!issues.length) return { status: 'ok', code: 'ok', straights: picks.length, legs: legs.length };
   return { status: 'fail', code: issues[0], issues, straights: picks.length, legs: legs.length };
 }
@@ -991,7 +1002,7 @@ async function checkCard(ctx) {
   const readCard = ctx.readCard || defaultReadCard;
   const card = await readCard(ctx.date);
   ctx.card = card;
-  return assessCardShape(card, ctx.date);
+  return assessCardShape(card, ctx.date, ctx && ctx.env);
 }
 
 function sameDayCheckEnabled(env) {

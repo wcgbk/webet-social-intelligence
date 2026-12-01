@@ -168,6 +168,7 @@ function sizeForcedStraights(selected) {
     const priceEv = priceEvAtBet(row);
     const filler = markFiller && priceEv != null && priceEv < 0;
     if (filler) units = 0.25;
+    if (row && row.thinLean === true) units = 0.25;
     units = capStraightUnits(units);
     const next = {
       ...row,

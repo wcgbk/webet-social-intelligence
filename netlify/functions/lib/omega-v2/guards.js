@@ -148,6 +148,20 @@ function ratingFor(edge) {
  */
 function stampPrintedLetter(row, notes) {
   if (!row) return false;
+  if (row.thinLean === true) {
+    const conf = confidenceForLetter('lean');
+    const same = row.rating === 'lean' && row.grade === 'Lean' && row.qualityGrade === 'lean'
+      && row.lean === true && Number(row.confidence) === conf;
+    if (same) return false;
+    const from = row.rating || row.grade || '?';
+    row.rating = 'lean';
+    row.grade = 'Lean';
+    row.qualityGrade = 'lean';
+    row.lean = true;
+    row.confidence = conf;
+    if (notes) notes.push(`letter ${row.pick || row.side || row.matchup} ${from} -> Lean`);
+    return true;
+  }
   const blend = row.blendApplied === true || (row.pBlend != null && row.pBlend !== '');
   let letter;
   if (blend) {
@@ -188,7 +202,10 @@ function stampPrintedLetter(row, notes) {
 function toPick(row) {
   const forced = !!row.forced;
   const blend = row.blendApplied === true;
-  const rating = blend ? (letterFromEv(row.ev) || 'c') : ratingFor(forced ? row.edge : row.edgeNovig);
+  const thinLean = row.thinLean === true;
+  const rating = thinLean
+    ? 'lean'
+    : (blend ? (letterFromEv(row.ev) || 'c') : ratingFor(forced ? row.edge : row.edgeNovig));
   const lean = rating === 'lean';
   const coverP = forced && row.pBet != null ? row.pBet : row.calibration.pCal;
   const edgePct = forced
@@ -252,6 +269,7 @@ function toPick(row) {
       pick.filler = true;
       pick.fillerReason = row.fillerReason || 'negative-ev';
     }
+    if (thinLean) pick.thinLean = true;
   }
   if (row.lineMovePinn) pick.lineMovePinn = row.lineMovePinn;
   if (row.staleSoft) {
@@ -274,9 +292,10 @@ function toParlay(ticket, scanned) {
   if (!ticket || !ticket.publish) return [];
   const legs = ticket.legs.map((leg) => toPick({ ...leg, units: ticket.units, stakeUsd: ticket.stakeUsd }));
   const markets = legs.map((leg) => marketFamily(leg.betType || leg.market, leg.pick));
-  const anyLean = leanGradeEnabled() && legs.some((leg) => (
+  const thinLeanTicket = legs.some((leg) => leg && leg.thinLean === true);
+  const anyLean = thinLeanTicket || (leanGradeEnabled() && legs.some((leg) => (
     leg.lean === true || leg.rating === 'lean' || Number(leg.evRaw) < 0
-  ));
+  )));
   return [{
     ...(anyLean ? { lean: true, rating: 'lean', grade: 'Lean' } : {}),
     type: `${ticket.legs.length}-leg`,
@@ -697,7 +716,7 @@ function autoCorrectCard(card, opts) {
   out.parlayUnits = parlayUnits;
   out.totalUnits = +(straightUnits + parlayUnits).toFixed(2);
   out.pass = picks.length === 0 && out.parlayLegs.length === 0;
-  out.short = picks.length > 0 && picks.length < MAX_STRAIGHTS;
+  out.short = picks.length > 0 && picks.length < MAX_STRAIGHTS && !out.thinDay;
   out.qaNotes = notes;
   out.qaCorrected = notes.length > 0;
   return out;

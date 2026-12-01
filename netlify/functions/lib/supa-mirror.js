@@ -13,6 +13,7 @@ const crypto = require('crypto');
 const S = require('./clv-supabase');
 const { buildDay, lineTypeFor } = require('./clv-sync');
 const { dailyResultsResyncEnabled, kpiTodayPendingEnabled } = require('./default_on_flag');
+const { twoIfThinEnabled } = require('./omega-v2/constants');
 
 const PICKS_STORE = 'edge-picks-omega';
 const ODDS_STORE = 'odds-master';
@@ -142,16 +143,27 @@ async function deleteStaleCardPicks(date, kind, keys, env, fetchImpl) {
   return match ? Number(match[1]) : 0;
 }
 
+function completeStraightSet(n, rows, env) {
+  if (n === 3) return true;
+  if (n !== 2 || !twoIfThinEnabled(env)) return false;
+  const thin = rows && rows.thinDay;
+  if (!thin || typeof thin !== 'object' || Array.isArray(thin)) return false;
+  const cleared = Number(thin.cleared);
+  return Number.isFinite(cleared) && cleared >= 0 && cleared < 3;
+}
+
 /**
  * Drop card_picks for this date whose pick_key is no longer on the card.
  * Same kinds that were just upserted. Never throws. Never deletes when the
- * built set is empty or the card does not have exactly 3 straights.
+ * built set is empty, short, or not a finished card. A finished card is 3
+ * straights, or 2 when the card is marked thin and OMEGA_TWO_IF_THIN is on.
  */
 async function pruneStaleCardPicks(rows, env, fetchImpl, counts, errors) {
   try {
     if (!pruneCardPicksEnabled(env)) return;
+    const marked = { thinDay: rows && rows.thinDay };
     const list = dedupeLast(rows, PK.card_picks);
-    if (!list.length || straightPickKeys(list).size !== 3) return;
+    if (!list.length || !completeStraightSet(straightPickKeys(list).size, marked, env)) return;
     const byDate = new Map();
     for (const row of list) {
       if (!row || !row.date || !row.kind || row.pick_key == null || row.pick_key === '') continue;
@@ -162,7 +174,7 @@ async function pruneStaleCardPicks(rows, env, fetchImpl, counts, errors) {
     let attempted = false;
     for (const [date, dateRows] of byDate) {
       if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date))) continue;
-      if (!dateRows.length || straightPickKeys(dateRows).size !== 3) continue;
+      if (!dateRows.length || !completeStraightSet(straightPickKeys(dateRows).size, marked, env)) continue;
       const byKind = new Map();
       for (const row of dateRows) {
         const kind = String(row.kind);
@@ -458,9 +470,11 @@ function buildCardRows(card, verification, date) {
       raw: r,
     });
   }
+  const cardPickRows = dedupeLast(cardPicks, PK.card_picks);
+  if (card.thinDay && typeof card.thinDay === 'object') cardPickRows.thinDay = card.thinDay;
   return {
     cards,
-    card_picks: dedupeLast(cardPicks, PK.card_picks),
+    card_picks: cardPickRows,
     parlays,
     board_rejections: dedupeLast(rejections, PK.board_rejections),
   };

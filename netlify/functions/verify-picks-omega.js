@@ -1609,6 +1609,10 @@ function restoreLockedPicks(picksData, locked) {
  */
 function enforceForceTop3Floor(picksData, v2LockSnapshot) {
   if (!picksData || typeof picksData !== 'object') return { restored: 0, parlayRestored: false };
+  try {
+    const { cardIsThinDay } = require('./lib/omega-v2/constants');
+    if (cardIsThinDay(picksData)) return { restored: 0, parlayRestored: false };
+  } catch (_) { /* a thin-day marker that cannot be read still uses the 3-floor */ }
   const snap = v2LockSnapshot && typeof v2LockSnapshot === 'object' ? v2LockSnapshot : {};
   const locked = Array.isArray(snap.picks) ? snap.picks : [];
   const current = Array.isArray(picksData.picks) ? picksData.picks : [];

@@ -1,8 +1,10 @@
 # WeBet Edge: Standing Orders (single source of truth)
-Last updated: 2026-11-30 9:30 PM ET. Newest order wins. If an order below conflicts with older memory, THIS FILE wins.
+Last updated: 2026-11-30 night ET. Newest order wins. If an order below conflicts with older memory, THIS FILE wins.
 Every change, brief, routine, or build must be checked against this list BEFORE work starts. Every Grok Build brief must include this file.
 
 ## 00. Newest orders (newest wins)
+- 11/30 6:56 PM (WeBet, verbatim): "If only two picks and two team parlay meet our minimum daily pick requirements and are more likely to be more profitable then go with that as an option if 3 won't work that day."
+  -> Thin day. If fewer than three sides clear (EV > 0 on the live one-p, after every existing filter), do not add a negative-EV third. Exactly two clear: those two straights and a 2-leg parlay of the same two. One clear: that one plus the best remaining side as a Lean at 0.25u (never A, B, or C) and a 2-leg parlay flagged lean. None clear: the top two sides as Leans at 0.25u and a lean 2-leg parlay. Never invent a third loser. The card still publishes. Flag OMEGA_TWO_IF_THIN. Default on. =off restores the forced top 3. 11/30 6:5x PM (WeBet): "Why would we ever have negative EV".
 - 11/30 6:51 PM (WeBet, verbatim): "Get it all done tonight and deployed with all processes fixed for consistency."
   -> Process lock. One probability source, picks final at 11:00 AM ET, frozen formula, and the best card always publishes. See section 6. Flag OMEGA_PROCESS_LOCK. =off restores the previous write, stamp, and check behavior.
 - 11/30 6:50 PM (WeBet, verbatim): "As far as fixes. So whatever will start maximizing profitability and actually start picking winners and hitting parlays again."
@@ -27,7 +29,7 @@ Every change, brief, routine, or build must be checked against this list BEFORE 
 
 ## 2. The daily card
 - Card is live by 11 AM ET, built only from the 3 AM and 10 AM pulls. Pinnacle movement between them drives candidates. (11/15)
-- Card = exactly the top 3 straights by EV, plus a parlay of the same 3. Always publishes; checks auto-correct and never cut below 3. (11/13, 11/15)
+- Card = exactly the top 3 straights by EV, plus a parlay of the same 3, when at least three sides clear. Always publishes. (11/13, 11/15) Exception 11/30: a thin day publishes 2 straights and a 2-team parlay instead of a negative-EV third. See section 6. Flag OMEGA_TWO_IF_THIN.
 - Once set by 11 AM ET the picks are FINAL. No job may change, swap, or drop picks after 11 AM. Only WeBet can order a re-run. (11/16)
 - Math: p = win probability; EV = p x decimal - 1; edge = p - 1/decimal. Grades A >=3% EV, B 1–3%, C <1%. +2% EV = real edge. Quarter-Kelly stakes within caps. (11/16)
 - 1 unit = $150. KPIs in whole units and dollars, rounded up. (10/14)
@@ -53,7 +55,7 @@ Every change, brief, routine, or build must be checked against this list BEFORE 
 1. Which order(s) above does this touch? Does it break any?
 2. Does it pull or buy any data? If yes: is it already saved? Cost per day? Has WeBet seen the one-line plan?
 3. Can it change picks after 11 AM? (must be no)
-4. Does it keep the card at top 3 + parlay and live by 11 AM?
+4. Does it keep the card at top 3 + parlay when at least three sides clear, or the 11/30 thin-day card (2 straights + a 2-leg parlay) when fewer clear, and live by 11 AM?
 5. Is it flag-gated, tested, replayed, and outside the freeze windows?
 
 ## 6. Process lock (11/30 night)
@@ -66,6 +68,6 @@ Flag: OMEGA_PROCESS_LOCK. Default on. OMEGA_PROCESS_LOCK=off restores the previo
 1. One named probability. The live source is pinnacle-novig while OMEGA_EDGE_SOURCE is market (Pinnacle no-vig). The model is only the 0.1pp tiebreak. Every published straight carries p_source and formula_version. Printed win %, edge, EV, grade, rank input, and stake are checked against that one p (EV = p × decimal − 1, edge = p − 1/decimal, tolerance 0.0005). The daily check hard-fails with p-source-mismatch, logs it, and alerts. The card still publishes.
 2. Picks are final at 11:00 AM ET. After that, if a locked card exists, a write that would change the locked pick or parlay fields is refused. Grading and results writes stay allowed. A blocked attempt logs `[process-lock] REFUSED overwrite of picks-<date> after 11:00 ET` and writes `omega-ops/process-lock-<date>`. Before 11:00 AM the 3 AM and 10 AM builds are unchanged.
 3. Formula freeze. FORMULA_VERSION is webetai-market-2026-11-30. Hash 51df3f23a43d2d82. Parameters: edge source market, edge weight 0, tiebreak 0.001, stale EV 0.03, ranking key ev, lean rule ev<0 Lean 0.25u, dog cap +400, favorite cap -300, line convert limit 1, straight cap 0.5u, max straights 3, Kelly fraction 0.25, unit $150. The object is frozen at startup. A parameter change needs a new FORMULA_VERSION and a dated entry in this file. Every published card and pick is stamped with formula_version and the hash.
-4. Always publish the best card. Three straights plus a parlay of the same three when the slate has at least three eligible sides. An EV below 0 is Lean at 0.25u and is never A, B, or C. If fewer than three eligible sides exist, publish what exists and log the reason. A failed check does not block the card.
+4. Always publish the best card. A side clears when its EV is above 0 on the live one-p after every existing filter (DK/HR, same ET day, price band, line-convert limit, stale-edge drop). Rank is the existing EV rank. Three or more clear: the top 3 straights plus a parlay of the same three. Exactly two clear: those two straights and a 2-leg parlay of the same two. Do not add a negative-EV third. One clear: that one plus the best remaining side as a Lean at 0.25u, never A, B, or C, and a 2-leg parlay flagged lean. None clear: the top two sides as Leans at 0.25u and a lean 2-leg parlay. Never invent a third loser. When a side exists the card is not empty. The card is marked thinDay {cleared, reason}. Flag OMEGA_TWO_IF_THIN. Default on. =off restores the forced top 3, including a negative-EV fill. If fewer than three eligible sides exist, publish what exists and log the reason. A failed check does not block the card. 11/30 6:56 PM (WeBet, verbatim): "If only two picks and two team parlay meet our minimum daily pick requirements and are more likely to be more profitable then go with that as an option if 3 won't work that day."
 
 A re-run after 11:00 AM happens only when WeBet orders it. Set OMEGA_CARD_RELOCK_AUTH to that exact ET date (OMEGA_CARD_RELOCK_AUTH=2026-11-30). Only WeBet can order a re-run. The regen-once blob is not authorization while this flag is on.

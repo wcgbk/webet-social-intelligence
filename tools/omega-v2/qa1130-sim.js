@@ -10,7 +10,11 @@
  * Drop a price longer than +400 or shorter than -300, and EV above 3%.
  * One side per game. Plus-EV ranks first, then EV, edge, and p.
  * The model gap breaks a tie only inside 0.1pp of EV.
- * EV under 0 is a Lean at 0.25u. The parlay is the same three legs.
+ * EV under 0 is a Lean at 0.25u.
+ * Three or more clears: top 3 and a 3-leg parlay.
+ * Two clears: those two and a 2-leg parlay. No negative-EV third.
+ * One clear: that one plus the next side as a Lean, and a lean 2-leg parlay.
+ * None clear: the top two sides as Leans and a lean 2-leg parlay.
  */
 
 const fs = require('fs');
@@ -120,7 +124,21 @@ function whyNot(row) {
   const scored = score(row);
   if (!scored) return 'no price';
   if (scored.ev > FORMULA_STALE_EV) return `stale EV ${(scored.ev * 100).toFixed(2)}%`;
-  return `ranked below the top 3 (EV ${(scored.ev * 100).toFixed(2)}%)`;
+  return `not on the card (EV ${(scored.ev * 100).toFixed(2)}%)`;
+}
+
+function cardPlan(ranked) {
+  const cleared = ranked.filter((item) => item.ev > 0);
+  if (cleared.length >= 3) {
+    return { legs: ranked.slice(0, 3), cleared: cleared.length, reason: 'three-or-more' };
+  }
+  if (cleared.length === 2) {
+    return { legs: cleared.slice(0, 2), cleared: 2, reason: 'two-clear' };
+  }
+  if (cleared.length === 1) {
+    return { legs: ranked.slice(0, Math.min(2, ranked.length)), cleared: 1, reason: 'one-clear' };
+  }
+  return { legs: ranked.slice(0, Math.min(2, ranked.length)), cleared: 0, reason: ranked.length ? 'none-clear' : 'empty-slate' };
 }
 
 function simDay(rows, date) {
@@ -142,10 +160,21 @@ function simDay(rows, date) {
     const prev = best.get(key);
     if (!prev || better(item, prev) < 0) best.set(key, item);
   }
-  const ranked = [...best.values()].sort(better).slice(0, 3);
-  const legs = ranked.map((item) => ({ ...item, units: stakeFor(item) }));
-  const lean = legs.some((item) => item.ev < 0);
-  return { date, day: day.length, pool: pool.length, games: best.size, live, legs, lean };
+  const ranked = [...best.values()].sort(better);
+  const plan = cardPlan(ranked);
+  const legs = plan.legs.map((item) => ({ ...item, units: stakeFor(item) }));
+  const lean = legs.some((item) => !(item.ev > 0));
+  return {
+    date,
+    day: day.length,
+    pool: pool.length,
+    games: best.size,
+    cleared: plan.cleared,
+    reason: plan.reason,
+    live,
+    legs,
+    lean,
+  };
 }
 
 function main() {
@@ -162,12 +191,13 @@ function main() {
     process.exit(1);
   }
   console.log('QA-1130 sim. Market p, stale EV above 3% out, equal sports, Lean under 0 EV.');
+  console.log('Thin day: 2 straights and a 2-leg parlay when fewer than 3 sides clear.');
   console.log('Reads the saved board only. Does not write the card.');
   for (const date of DATES) {
     const day = simDay(rows, date);
     console.log('');
     console.log(`== ${date} ==`);
-    console.log(`board rows ${day.day}, in-band DK/HR sides ${day.pool}, games ${day.games}`);
+    console.log(`board rows ${day.day}, in-band DK/HR sides ${day.pool}, games ${day.games}, cleared ${day.cleared} (${day.reason})`);
     console.log('live card:');
     if (!day.live.length) console.log('  (no is_pick rows)');
     for (const row of day.live) {
@@ -180,7 +210,8 @@ function main() {
     day.legs.forEach((item, i) => {
       console.log(`  ${i + 1}. ${lineOf(item.row, item, item.units)}`);
     });
-    const tag = day.lean ? 'Lean parlay' : 'parlay';
+    const n = day.legs.length;
+    const tag = day.lean ? `Lean ${n}-Team Parlay` : `${n}-Team Parlay`;
     console.log(`${tag}: ${day.legs.map((item) => item.row.side).join(' + ') || '(none)'}`);
   }
 }

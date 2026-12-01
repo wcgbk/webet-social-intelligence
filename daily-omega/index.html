@@ -1813,8 +1813,9 @@
     const combinedSummaryRows = straightSummaryRows.slice();
     if (apiParlay && optimizedParlayLegs && optimizedParlayLegs.length) {
       const legCount = optimizedParlayLegs.length;
+      const slipName = legCount === 2 ? '2-Team Parlay' : 'Daily Lock Parlay';
       combinedSummaryRows.push({
-        label: esc(`Daily Lock Parlay ${parlayOddsStr || ''}`.trim()),
+        label: esc(`${slipName} ${parlayOddsStr || ''}`.trim()),
         sub: '',
         meta: '',
         units: `${parlayUnits}u`,
@@ -1847,8 +1848,9 @@
       const legCount = sortedParlayLegs.length;
 
       const parlayLean = apiParlay.lean === true || apiParlay.rating === 'lean' || apiParlay.grade === 'Lean';
+      const parlayTitle = legCount === 2 ? '2-Team Parlay' : 'Top Parlay';
       html += `<div class="card-section">
-        <div class="card-section-title parlay-sec">Top Parlay${parlayLean ? ' <span class="rating-badge badge-lean">Lean</span>' : ''}</div>`;
+        <div class="card-section-title parlay-sec">${parlayTitle}${parlayLean ? ' <span class="rating-badge badge-lean">Lean</span>' : ''}</div>`;
 
       for (const rawLeg of sortedParlayLegs) {
         const leg = enrichParlayLeg(rawLeg, picks);

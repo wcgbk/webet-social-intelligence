@@ -919,13 +919,14 @@ async function generateOmegaVnext(opts = {}) {
       priceCheck: built.priceCheck || null,
       leakageChecked: built.leakageChecked === true,
       pass: picks.length === 0 && !(parlayLegs && parlayLegs.length),
-      short: picks.length > 0 && picks.length < 3,
+      short: picks.length > 0 && picks.length < 3 && !(built && built.thinDay),
       v1WouldParlay: built.v1WouldParlay === true,
       parlaySource: built.parlaySource || null,
       morningBoard: built.morningBoard || null,
       ...(built.selectionRule ? { selectionRule: built.selectionRule } : {}),
     };
     if (built.selectionRule) picksData.selectionRule = built.selectionRule;
+    if (built.thinDay) picksData.thinDay = built.thinDay;
     if (Array.isArray(built.rankedPool)) picksData.rankedPool = built.rankedPool;
     picksData.sportCoverage = built.sportCoverage || null;
     picksData.v1WouldParlay = built.v1WouldParlay === true;

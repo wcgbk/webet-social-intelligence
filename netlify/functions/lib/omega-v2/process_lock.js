@@ -27,6 +27,8 @@ const {
   UNIT_DOLLARS,
   edgeSourceMode,
   straightCap05uEnabled,
+  twoIfThinEnabled,
+  cardIsThinDay,
 } = require('./constants');
 const { letterFromEv, leanGradeEnabled } = require('./letter');
 const { quarterKellyFromDecimal } = require('./size');
@@ -305,10 +307,17 @@ function notePublishShape(card, eligible, env) {
   const published = Array.isArray(card.picks) ? card.picks.length : 0;
   const n = Number(eligible);
   const eligibleN = Number.isFinite(n) && n >= 0 ? n : 0;
+  const thin = card.thinDay && typeof card.thinDay === 'object' ? card.thinDay : null;
   if (eligibleN >= 3 && published >= 3) return card;
-  const reason = eligibleN >= 3 ? 'short-card' : 'fewer-than-3-eligible';
+  let reason = eligibleN >= 3 ? 'short-card' : 'fewer-than-3-eligible';
+  if (thin && twoIfThinEnabled(env) && eligibleN >= 3 && published < 3) reason = 'thin-day';
   console.error(`[process-lock] date=${card.date || ''} published ${published} of ${eligibleN} eligible sides: ${reason}`);
-  card.publishLock = { eligible: eligibleN, published, reason };
+  card.publishLock = {
+    eligible: eligibleN,
+    published,
+    reason,
+    ...(thin && reason === 'thin-day' ? { cleared: thin.cleared } : {}),
+  };
   return card;
 }
 
@@ -413,7 +422,8 @@ function checkStraight(pick, index, env, failures) {
   const letter = letterFromEv(evWant, env);
   const rating = norm(pick.rating);
   const units = unitsOf(pick);
-  if (evWant < 0 && leanGradeEnabled(env)) {
+  const thinLean = !!(pick && pick.thinLean === true && twoIfThinEnabled(env));
+  if (thinLean || (evWant < 0 && leanGradeEnabled(env))) {
     const letterOk = rating === 'lean' && norm(pick.grade) === 'lean';
     const banned = rating === 'a' || rating === 'b' || rating === 'c' || rating === 'aplus' || rating === 'aminus';
     if (!letterOk || banned || units == null || Math.abs(units - 0.25) > 1e-9) {
@@ -463,8 +473,16 @@ function verifyPublishedCard(card, opts) {
     pushFail(failures, 'straight-count', { straights: picks.length });
   } else {
     const reason = card.publishLock && card.publishLock.reason;
-    if (reason !== 'fewer-than-3-eligible') {
-      pushFail(failures, picks.length === 0 ? 'empty-card' : 'short-card', { straights: picks.length });
+    const thin = cardIsThinDay(card, env);
+    const thinReason = reason === 'thin-day' && twoIfThinEnabled(env);
+    const allowed = reason === 'fewer-than-3-eligible' || thinReason || thin;
+    if (picks.length === 0) {
+      pushFail(failures, 'empty-card', { straights: 0 });
+    } else if (thin && picks.length === 2) {
+      if (!ticket || legs.length !== 2) pushFail(failures, 'parlay-leg-count', { legs: legs.length });
+      else if (!sameLegs(picks, legs)) pushFail(failures, 'parlay-legs-differ');
+    } else if (!allowed) {
+      pushFail(failures, 'short-card', { straights: picks.length });
     } else if (ticket && legs.length && !sameLegs(picks, legs)) {
       pushFail(failures, 'parlay-legs-differ');
     }

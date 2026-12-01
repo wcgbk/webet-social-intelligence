@@ -3,7 +3,8 @@
 /**
  * OMEGA_MIRROR_PRUNE_CARD_PICKS. After a successful card_picks upsert,
  * stale keys for that date and kind are deleted. Current keys stay.
- * Empty, short, and non-3-straight cards do not delete. Flag off and
+ * Empty, short, and unmarked 2-straight cards do not delete. A 2-straight
+ * card marked thin deletes when OMEGA_TWO_IF_THIN is on. Flag off and
  * dry-run do not delete. A failed upsert does not delete.
  */
 
@@ -210,6 +211,27 @@ async function main() {
   const dry = await noDelete(full, {}, { dry: true });
   assert.strictEqual(dry.calls.length, 0);
   assert.strictEqual(dry.result.counts.card_picks, 4);
+
+  const thin = card(['k0', 'k1'], {
+    thinDay: { cleared: 2, reason: 'two-clear' },
+    parlayLegs: [{
+      legs: [{ pickId: 'p1', pick: 'Leg', matchup: 'C @ D', sport: 'NHL', odds: -110 }],
+    }],
+  });
+  const thinLog = [];
+  const thinDb = seedRows();
+  const thinLive = await mirror.mirrorDay(DATE, {
+    env: baseEnv({ OMEGA_TWO_IF_THIN: 'on' }),
+    fetch: fakeFetch(thinLog, thinDb),
+    blobs: blobsFor(thin),
+    parts: ['card'],
+    job: 'daily',
+  });
+  assert.strictEqual(thinLog.filter((c) => c.method === 'DELETE').length, 2);
+  assert.deepStrictEqual(keysOf(thinDb, 'straight'), ['k0', 'k1']);
+  assert.deepStrictEqual(keysOf(thinDb, 'parlay'), ['p1']);
+  assert.strictEqual(thinLive.counts.card_picks_pruned, 4);
+  await noDelete(thin, { OMEGA_TWO_IF_THIN: 'off' });
 
   const failLog = [];
   const failDb = seedRows();

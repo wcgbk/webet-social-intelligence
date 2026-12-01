@@ -8,7 +8,7 @@ const {
   blendPEnabled, blendWeightFor, blendTrimEnabled, clampWinProb,
   webetaiFormulaEnabled, sportCapEnabled, FORMULA_MODELLESS_HAIRCUT, FORMULA_DOG_CAP_AMERICAN,
   FORMULA_EDGE_W, FORMULA_MODEL_TIE_EV, edgeSourceMode, edgeSourceMarket,
-  FORMULA_STALE_EV, staleEdgeEnabled, equalSportEnabled,
+  FORMULA_STALE_EV, staleEdgeEnabled, equalSportEnabled, twoIfThinEnabled,
 } = require('./constants');
 const {
   blendProb, modelProbForBlend, formulaModelProb, formulaBlendWeight, canonSport, logit, logistic,
@@ -334,11 +334,52 @@ function applySportCap(list, limit) {
   return out;
 }
 
+function priceEvClears(row) {
+  return Number(row && row.ev) > 0;
+}
+
+/**
+ * Fewer than 3 sides with EV > 0. Take the clears, or pad to 2 with the
+ * next ranked side marked thinLean. Never add a third negative-EV side.
+ * The returned array carries thinDay for the card stamp.
+ */
+function selectThinDay(pool, env) {
+  const list = pool || [];
+  const clearedRows = list.filter(priceEvClears);
+  const cleared = clearedRows.length;
+  let rows;
+  let reason;
+  if (cleared === 2) {
+    rows = clearedRows.slice(0, 2);
+    reason = 'two-clear';
+  } else if (cleared === 1) {
+    const rest = list.filter((row) => !priceEvClears(row));
+    rows = [clearedRows[0], ...rest.slice(0, 1)].filter(Boolean);
+    reason = 'one-clear';
+  } else {
+    rows = list.slice(0, Math.min(2, list.length));
+    reason = list.length ? 'none-clear' : 'empty-slate';
+  }
+  const out = rows.map((row) => ({
+    ...row,
+    forced: true,
+    thinLean: !priceEvClears(row),
+  }));
+  out.thinDay = { cleared, reason };
+  return out;
+}
+
 function selectFormulaTop3(annotated, opts) {
   const pool = formulaPool(annotated, opts);
   const env = opts && opts.env;
-  if (!equalSportEnabled(env) && sportCapEnabled(env)) return applySportCap(pool, MAX_STRAIGHTS);
-  return pool.slice(0, MAX_STRAIGHTS).map((c) => ({ ...c, forced: true }));
+  const full = () => {
+    if (!equalSportEnabled(env) && sportCapEnabled(env)) return applySportCap(pool, MAX_STRAIGHTS);
+    return pool.slice(0, MAX_STRAIGHTS).map((c) => ({ ...c, forced: true }));
+  };
+  if (!twoIfThinEnabled(env)) return full();
+  const cleared = pool.filter(priceEvClears).length;
+  if (cleared >= 3) return full();
+  return selectThinDay(pool, env);
 }
 
 function unclampedFormulaP(pPin, pModel, w) {

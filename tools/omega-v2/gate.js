@@ -8,6 +8,8 @@ process.env.OMEGA_STALE_EDGE = 'off';
 process.env.OMEGA_EQUAL_SPORT = 'off';
 process.env.OMEGA_LEAN_GRADE = 'off';
 process.env.OMEGA_CLV_MOVED_LINE = 'off';
+// Thin-day cards stay off so legacy fixtures keep the forced top 3.
+process.env.OMEGA_TWO_IF_THIN = 'off';
 // Process-lock stamps and the 11:00 refuse stay off so legacy fixtures stay byte-identical.
 process.env.OMEGA_PROCESS_LOCK = 'off';
 
@@ -570,6 +572,13 @@ async function main() {
     { stdio: 'inherit' }
   );
   if (webetaiFormula.status !== 0) throw new Error('webetai formula gate failed');
+
+  const twoIfThin = require('child_process').spawnSync(
+    process.execPath,
+    [path.join(root, 'test-omega-v2-two-if-thin.js')],
+    { stdio: 'inherit' }
+  );
+  if (twoIfThin.status !== 0) throw new Error('two-if-thin gate failed');
 
   const pFloor = require('child_process').spawnSync(
     process.execPath,

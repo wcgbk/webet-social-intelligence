@@ -398,12 +398,15 @@ async function buildCard(input) {
   let straights;
   let parlayPoolLegs;
   let sizedParlay;
+  let thinDay = null;
   if (forceTop3) {
     // The stored-board consistency check already re-annotated moved prices
     // with the same bet probability. Selecting here applies the favorite
     // cap, so a price that crossed below -300 does not stay on the card
     // while an in-band replacement is still in the kept pool.
-    straights = sizeForcedStraights(selectForcedTop3(rankedKept, pregameOpts));
+    const selected = selectForcedTop3(rankedKept, pregameOpts);
+    thinDay = selected && selected.thinDay ? selected.thinDay : null;
+    straights = sizeForcedStraights(selected);
     sizedParlay = buildForcedParlay(straights, pregameOpts);
     parlayPoolLegs = rankedKept.filter((cand) => cand.parlayQualified && quotedLeg(cand));
   } else {
@@ -495,7 +498,8 @@ async function buildCard(input) {
     parlayUnits,
     totalUnits: +(straightUnits + parlayUnits).toFixed(2),
     pass: picks.length === 0 && parlayLegs.length === 0,
-    short: picks.length > 0 && picks.length < 3,
+    short: picks.length > 0 && picks.length < 3 && !thinDay,
+    ...(thinDay ? { thinDay } : {}),
     v1WouldParlay: false,
     parlaySource: forceTop3 ? 'top3-straights' : (sizedParlay.publish ? 'calibrated-edge' : null),
     ...(forceTop3 ? { selectionRule: 'force-top3' } : {}),

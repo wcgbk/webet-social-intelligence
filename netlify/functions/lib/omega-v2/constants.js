@@ -863,6 +863,27 @@ function equalSportEnabled(env) {
 }
 
 /**
+ * Thin day: publish 2 straights and a 2-leg parlay when fewer than 3 sides
+ * clear EV > 0. Default on. OMEGA_TWO_IF_THIN=off restores the forced top 3,
+ * including a negative-EV third. Does not change the live probability,
+ * the edge weight, the stale ceiling, or the ranking key.
+ */
+const TWO_IF_THIN_ENV = 'OMEGA_TWO_IF_THIN';
+
+function twoIfThinEnabled(env) {
+  return namedDefaultOn(TWO_IF_THIN_ENV, env);
+}
+
+/** A published card that stopped at 1 or 2 because fewer than 3 sides cleared. */
+function cardIsThinDay(card, env) {
+  if (!twoIfThinEnabled(env)) return false;
+  const thin = card && card.thinDay;
+  if (!thin || typeof thin !== 'object' || Array.isArray(thin)) return false;
+  const cleared = Number(thin.cleared);
+  return Number.isFinite(cleared) && cleared >= 0 && cleared < 3;
+}
+
+/**
  * At most 2 straights from one sport when another sport still has a side
  * with EV_rank >= 0. Used only when OMEGA_EQUAL_SPORT=off.
  * OMEGA_V2_SPORT_CAP=off fills by EV_rank with no sport limit.
@@ -1012,6 +1033,9 @@ module.exports = {
   staleEdgeEnabled,
   EQUAL_SPORT_ENV,
   equalSportEnabled,
+  TWO_IF_THIN_ENV,
+  twoIfThinEnabled,
+  cardIsThinDay,
   FORMULA_MODELLESS_HAIRCUT,
   FORMULA_DOG_CAP_AMERICAN,
   FORMULA_SIGMA,

@@ -384,7 +384,7 @@ async function main() {
     history: [],
     gradedBoardRows: [],
     candidates: [
-      { sport: 'NBA', matchup: 'Celtics @ Heat', pick: 'Celtics ML', market: 'Moneyline', odds: '-110', book: 'draftkings', pModel: 0.6, pMkt: 0.55, modelProjection: 4.5, projMethod: 'nba-margin', commenceTime: '2026-11-25T00:00:00Z' },
+      { sport: 'NBA', matchup: 'Celtics @ Heat', pick: 'Celtics ML', market: 'Moneyline', odds: '-110', book: 'draftkings', pModel: 0.6, pMkt: 0.53, modelProjection: 4.5, projMethod: 'nba-margin', commenceTime: '2026-11-25T00:00:00Z' },
       { sport: 'NHL', matchup: 'Bruins @ Rangers', pick: 'Bruins ML', market: 'Moneyline', odds: '-105', book: 'hardrockbet', pModel: 0.56, pMkt: 0.52, modelProjection: 0.4, projMethod: 'nhl-margin', commenceTime: '2026-11-25T00:00:00Z' },
       { sport: 'NCAAM', matchup: 'Lehigh @ Army', pick: 'Lehigh ML', market: 'Moneyline', odds: '+120', book: 'draftkings', pModel: 0.5, pMkt: 0.46, modelProjection: 3, projMethod: 'ncaam-standings', commenceTime: '2026-11-25T00:00:00Z' },
     ],
@@ -395,7 +395,7 @@ async function main() {
     history: [],
     gradedBoardRows: [],
     candidates: [
-      { sport: 'NBA', matchup: 'Celtics @ Heat', pick: 'Celtics ML', market: 'Moneyline', odds: '-110', book: 'draftkings', pModel: 0.6, pMkt: 0.55, modelProjection: 4.5, projMethod: 'nba-margin', commenceTime: '2026-11-25T00:00:00Z' },
+      { sport: 'NBA', matchup: 'Celtics @ Heat', pick: 'Celtics ML', market: 'Moneyline', odds: '-110', book: 'draftkings', pModel: 0.6, pMkt: 0.53, modelProjection: 4.5, projMethod: 'nba-margin', commenceTime: '2026-11-25T00:00:00Z' },
     ],
   });
   if (savedSame == null) delete process.env.OMEGA_SAME_DAY_ONLY;

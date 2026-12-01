@@ -1906,8 +1906,10 @@ function processLockOn(env) {
 }
 
 /**
- * Hard fail when the published card's win %, edge, EV, grade, rank input,
+ * Hard fail when a formula-stamped card's win %, edge, EV, grade, rank input,
  * or stake does not come from the one named p. Does not write the card.
+ * A card with no formula_version is a pre-lock card: status ok, code
+ * legacy-unstamped, and no hard-fail log. Shape failures still fail.
  * OMEGA_PROCESS_LOCK=off omits this check so older reports stay the same.
  */
 async function checkProcessLock(ctx) {
@@ -1929,6 +1931,11 @@ async function checkProcessLock(ctx) {
       code: report.code || 'p-source-mismatch',
       failures: (report.failures || []).slice(0, 8),
     };
+  }
+  if (report.code === 'legacy-unstamped') {
+    const date = ctx && ctx.date ? ctx.date : '';
+    console.error(`[process-lock] legacy-unstamped date=${date} (card has no formula_version; not a failure)`);
+    return { status: 'ok', code: 'legacy-unstamped' };
   }
   return { status: 'ok', code: 'ok' };
 }

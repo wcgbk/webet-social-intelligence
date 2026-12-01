@@ -394,6 +394,18 @@ function pushFail(failures, code, extra) {
   failures.push(Object.assign({ code }, extra || {}));
 }
 
+/** A card published under the formula lock. The stamp is the gate, not the date. */
+function formulaStamped(card) {
+  if (!card || typeof card !== 'object') return false;
+  if (card.formula_version) return true;
+  const picks = Array.isArray(card.picks) ? card.picks : [];
+  if (picks.some((pick) => pick && pick.formula_version)) return true;
+  const tickets = Array.isArray(card.parlayLegs) ? card.parlayLegs : [];
+  return tickets.some((ticket) => ticket && (
+    ticket.formula_version || (Array.isArray(ticket.legs) && ticket.legs.some((leg) => leg && leg.formula_version))
+  ));
+}
+
 function checkStraight(pick, index, env, failures) {
   const source = livePSource(env);
   if (!pick || pick.p_source !== source) {
@@ -447,6 +459,8 @@ function checkStraight(pick, index, env, failures) {
  * Hard-fail report. Does not throw and does not write the card.
  * code is the first failure. p-source-mismatch means the printed win %,
  * edge, EV, grade, rank input, or stake does not come from the one p.
+ * That check runs only when the card is stamped with formula_version.
+ * An unstamped card that still has a valid shape returns legacy-unstamped.
  */
 function verifyPublishedCard(card, opts) {
   const env = opts && opts.env != null ? opts.env : process.env;
@@ -457,7 +471,8 @@ function verifyPublishedCard(card, opts) {
   const picks = Array.isArray(card.picks) ? card.picks : [];
   const ticket = Array.isArray(card.parlayLegs) ? card.parlayLegs[0] : null;
   const legs = ticket && Array.isArray(ticket.legs) ? ticket.legs.filter(Boolean) : [];
-  if (picks.length) {
+  const stamped = formulaStamped(card);
+  if (picks.length && stamped) {
     if (card.p_source !== livePSource(env)) {
       pushFail(failures, 'p-source-mismatch', { where: 'card', p_source: card.p_source || null });
     }
@@ -492,7 +507,10 @@ function verifyPublishedCard(card, opts) {
       pushFail(failures, 'lean-grade', { where: 'parlay' });
     }
   }
-  if (!failures.length) return { ok: true, code: 'ok', failures };
+  if (!failures.length) {
+    if (!stamped && picks.length) return { ok: true, code: 'legacy-unstamped', failures };
+    return { ok: true, code: 'ok', failures };
+  }
   return { ok: false, code: failures[0].code, failures };
 }
 

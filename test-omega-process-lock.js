@@ -261,13 +261,61 @@ async function main() {
   const hard = await captureErrors(() => checkProcessLock({
     date: DATE,
     env: ON,
-    card: { date: DATE, picks: [{ pick: 'X', odds: '-110' }], parlayLegs: [] },
+    card: {
+      date: DATE,
+      formula_version: lock.FORMULA_VERSION,
+      formula_hash: lock.FORMULA_HASH,
+      p_source: 'not-the-live-source',
+      picks: [{
+        pick: 'X',
+        odds: '-110',
+        formula_version: lock.FORMULA_VERSION,
+        formula_hash: lock.FORMULA_HASH,
+        p_source: 'not-the-live-source',
+      }],
+      parlayLegs: [],
+    },
   }));
   assert.strictEqual(hard.value.status, 'fail');
   assert.strictEqual(hard.value.code, 'p-source-mismatch');
   assert.ok(hard.lines.some((line) => line.includes('HARD FAIL') && line.includes('p-source-mismatch')));
   const dailyOk = await checkProcessLock({ date: DATE, env: ON, card: good });
   assert.strictEqual(dailyOk.status, 'ok');
+  assert.strictEqual(dailyOk.code, 'ok');
+
+  const legacyCard = published(picks);
+  delete legacyCard.formula_version;
+  delete legacyCard.formula_hash;
+  for (const pick of legacyCard.picks) {
+    delete pick.formula_version;
+    delete pick.formula_hash;
+  }
+  for (const ticket of legacyCard.parlayLegs) {
+    delete ticket.formula_version;
+    delete ticket.formula_hash;
+    for (const leg of ticket.legs || []) {
+      delete leg.formula_version;
+      delete leg.formula_hash;
+    }
+  }
+  const legacyReport = lock.verifyPublishedCard(legacyCard, { env: ON });
+  assert.strictEqual(legacyReport.ok, true, JSON.stringify(legacyReport.failures));
+  assert.strictEqual(legacyReport.code, 'legacy-unstamped');
+  const legacy = await captureErrors(() => checkProcessLock({ date: DATE, env: ON, card: legacyCard }));
+  assert.strictEqual(legacy.value.status, 'ok');
+  assert.strictEqual(legacy.value.code, 'legacy-unstamped');
+  assert.ok(!legacy.lines.some((line) => line.includes('HARD FAIL')));
+  assert.ok(legacy.lines.some((line) => line.includes('legacy-unstamped')));
+  const legacyShort = published(picks.slice(0, 2));
+  delete legacyShort.formula_version;
+  delete legacyShort.publishLock;
+  for (const pick of legacyShort.picks) delete pick.formula_version;
+  for (const ticket of legacyShort.parlayLegs) {
+    delete ticket.formula_version;
+    for (const leg of ticket.legs || []) delete leg.formula_version;
+  }
+  assert.strictEqual(lock.verifyPublishedCard(legacyShort, { env: ON }).code, 'short-card');
+  assert.strictEqual(lock.verifyPublishedCard({ date: DATE, picks: [], parlayLegs: [] }, { env: ON }).code, 'empty-card');
 
   const key = `picks-${DATE}`;
   const snapKey = cardLock.snapshotKey(DATE);

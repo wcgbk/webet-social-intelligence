@@ -35,6 +35,8 @@ delete process.env.OMEGA_EQUAL_SPORT;
 delete process.env.OMEGA_LEAN_GRADE;
 delete process.env.OMEGA_TWO_IF_THIN;
 delete process.env.OMEGA_PROCESS_LOCK;
+// =off is the 11/30 lean-padding card. The default-on positive-EV path is a separate test.
+process.env.OMEGA_POSITIVE_EV_ONLY = 'off';
 delete process.env.OMEGA_V2_SPORT_CAP;
 delete process.env.OMEGA_V2_STRAIGHT_CAP_05U;
 delete process.env.OMEGA_V2_FORCE_TOP3;

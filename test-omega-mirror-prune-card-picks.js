@@ -259,6 +259,35 @@ async function main() {
   assert.ok(!failed.errors.join(' ').includes('nope k') || !failed.errors.join(' ').includes('Bearer'));
   assert.ok(!JSON.stringify(failed).includes('NETLIFY'));
 
+  const noPlay = card([], { thinDay: { cleared: 0, reason: 'no-positive-ev' }, noPlays: true });
+  const noPlayLog = [];
+  const noPlayDb = seedRows();
+  await mirror.mirrorDay(DATE, {
+    env: baseEnv({ OMEGA_POSITIVE_EV_ONLY: 'on' }),
+    fetch: fakeFetch(noPlayLog, noPlayDb),
+    blobs: blobsFor(noPlay),
+    parts: ['card'],
+    job: 'daily',
+  });
+  assert.ok(noPlayLog.some((c) => c.method === 'DELETE' && c.url.includes('kind=eq.straight')));
+  assert.ok(noPlayLog.some((c) => c.method === 'DELETE' && c.url.includes('kind=eq.parlay')));
+  assert.deepStrictEqual(keysOf(noPlayDb, 'straight'), []);
+  assert.deepStrictEqual(keysOf(noPlayDb, 'parlay'), []);
+  assert.ok(noPlayDb.some((r) => r.pick_key === 'other-day'));
+
+  const one = card(['k0'], { thinDay: { cleared: 1, reason: 'one-clear' } });
+  const oneLog = [];
+  const oneDb = seedRows();
+  await mirror.mirrorDay(DATE, {
+    env: baseEnv({ OMEGA_POSITIVE_EV_ONLY: 'on' }),
+    fetch: fakeFetch(oneLog, oneDb),
+    blobs: blobsFor(one),
+    parts: ['card'],
+    job: 'daily',
+  });
+  assert.deepStrictEqual(keysOf(oneDb, 'straight'), ['k0']);
+  assert.deepStrictEqual(keysOf(oneDb, 'parlay'), []);
+
   console.log('PASS mirror prune card picks');
 }
 

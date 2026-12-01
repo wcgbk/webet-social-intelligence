@@ -24,6 +24,8 @@ delete process.env.OMEGA_V2_STRAIGHT_CAP_05U;
 delete process.env.OMEGA_V2_FORCE_TOP3;
 delete process.env.OMEGA_V2_MARKET_SKILL;
 delete process.env.OMEGA_PIPELINE_V2;
+// Lean fills in this file are the =off rollback. The default-on path is a separate test.
+process.env.OMEGA_POSITIVE_EV_ONLY = 'off';
 
 const lock = require('./netlify/functions/lib/omega-v2/process_lock');
 const cardLock = require('./netlify/functions/lib/omega-vnext/card_lock');
@@ -171,8 +173,9 @@ async function main() {
   assert.strictEqual(lock.relockAuthorized(DATE, { OMEGA_CARD_RELOCK_AUTH: '2026-11-17' }), false);
   assert.strictEqual(lock.relockAuthorized(DATE, {}), false);
 
-  assert.strictEqual(lock.FORMULA_VERSION, 'webetai-market-2026-11-30');
-  assert.strictEqual(lock.FORMULA_HASH, '51df3f23a43d2d82');
+  assert.strictEqual(lock.FORMULA_VERSION, 'webetai-market-2026-12-01');
+  assert.strictEqual(lock.FORMULA_HASH, '8bdcdb1b1fe98aea');
+  assert.strictEqual(lock.FORMULA_PARAMS.publishRule, 'positive-ev-only');
   assert.strictEqual(lock.FORMULA_PARAMS.edgeSource, 'market');
   assert.strictEqual(lock.FORMULA_PARAMS.edgeWeight, 0);
   assert.strictEqual(lock.FORMULA_PARAMS.tiebreakEv, 0.001);

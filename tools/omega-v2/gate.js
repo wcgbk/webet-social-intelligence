@@ -10,6 +10,8 @@ process.env.OMEGA_LEAN_GRADE = 'off';
 process.env.OMEGA_CLV_MOVED_LINE = 'off';
 // Thin-day cards stay off so legacy fixtures keep the forced top 3.
 process.env.OMEGA_TWO_IF_THIN = 'off';
+// Positive-EV-only stays off so legacy fixtures keep the 11/30 lean padding.
+process.env.OMEGA_POSITIVE_EV_ONLY = 'off';
 // Process-lock stamps and the 11:00 refuse stay off so legacy fixtures stay byte-identical.
 process.env.OMEGA_PROCESS_LOCK = 'off';
 
@@ -579,6 +581,13 @@ async function main() {
     { stdio: 'inherit' }
   );
   if (twoIfThin.status !== 0) throw new Error('two-if-thin gate failed');
+
+  const positiveEv = require('child_process').spawnSync(
+    process.execPath,
+    [path.join(root, 'test-omega-v2-positive-ev-only.js')],
+    { stdio: 'inherit' }
+  );
+  if (positiveEv.status !== 0) throw new Error('positive-ev-only gate failed');
 
   const pFloor = require('child_process').spawnSync(
     process.execPath,

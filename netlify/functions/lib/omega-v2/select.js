@@ -8,7 +8,7 @@ const {
   blendPEnabled, blendWeightFor, blendTrimEnabled, clampWinProb,
   webetaiFormulaEnabled, sportCapEnabled, FORMULA_MODELLESS_HAIRCUT, FORMULA_DOG_CAP_AMERICAN,
   FORMULA_EDGE_W, FORMULA_MODEL_TIE_EV, edgeSourceMode, edgeSourceMarket,
-  FORMULA_STALE_EV, staleEdgeEnabled, equalSportEnabled, twoIfThinEnabled,
+  FORMULA_STALE_EV, staleEdgeEnabled, equalSportEnabled, twoIfThinEnabled, positiveEvOnlyEnabled,
 } = require('./constants');
 const {
   blendProb, modelProbForBlend, formulaModelProb, formulaBlendWeight, canonSport, logit, logistic,
@@ -342,11 +342,30 @@ function priceEvClears(row) {
  * Fewer than 3 sides with EV > 0. Take the clears, or pad to 2 with the
  * next ranked side marked thinLean. Never add a third negative-EV side.
  * The returned array carries thinDay for the card stamp.
+ * OMEGA_POSITIVE_EV_ONLY (default on) skips the pad: one clear stays one
+ * straight and no parlay, and zero clears publishes nothing.
  */
 function selectThinDay(pool, env) {
   const list = pool || [];
   const clearedRows = list.filter(priceEvClears);
   const cleared = clearedRows.length;
+  if (positiveEvOnlyEnabled(env)) {
+    let rows;
+    let reason;
+    if (cleared === 2) {
+      rows = clearedRows.slice(0, 2);
+      reason = 'two-clear';
+    } else if (cleared === 1) {
+      rows = clearedRows.slice(0, 1);
+      reason = 'one-clear';
+    } else {
+      rows = [];
+      reason = 'no-positive-ev';
+    }
+    const out = rows.map((row) => ({ ...row, forced: true, thinLean: false }));
+    out.thinDay = { cleared, reason };
+    return out;
+  }
   let rows;
   let reason;
   if (cleared === 2) {
@@ -372,13 +391,19 @@ function selectThinDay(pool, env) {
 function selectFormulaTop3(annotated, opts) {
   const pool = formulaPool(annotated, opts);
   const env = opts && opts.env;
+  const positive = positiveEvOnlyEnabled(env);
+  const clearedRows = pool.filter(priceEvClears);
   const full = () => {
-    if (!equalSportEnabled(env) && sportCapEnabled(env)) return applySportCap(pool, MAX_STRAIGHTS);
-    return pool.slice(0, MAX_STRAIGHTS).map((c) => ({ ...c, forced: true }));
+    const source = positive ? clearedRows : pool;
+    if (!equalSportEnabled(env) && sportCapEnabled(env)) return applySportCap(source, MAX_STRAIGHTS);
+    return source.slice(0, MAX_STRAIGHTS).map((c) => ({ ...c, forced: true }));
   };
+  if (positive) {
+    if (clearedRows.length >= 3) return full();
+    return selectThinDay(pool, env);
+  }
   if (!twoIfThinEnabled(env)) return full();
-  const cleared = pool.filter(priceEvClears).length;
-  if (cleared >= 3) return full();
+  if (clearedRows.length >= 3) return full();
   return selectThinDay(pool, env);
 }
 

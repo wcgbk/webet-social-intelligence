@@ -17,7 +17,7 @@ const { replayNoWrite } = require('./no_write');
 const { opsAlert } = require('./ops_alert');
 const { americanToDecimal, americanToImplied, etCalendarDate } = require('./odds_math');
 const { stakeUsd } = require('../omega-v2/size');
-const { cardIsThinDay } = require('../omega-v2/constants');
+const { cardIsThinDay, positiveEvOnlyEnabled } = require('../omega-v2/constants');
 const { SITE_ID, BLOB_STORE } = require('./config');
 const { blobRestUrl } = require('./blob_key');
 const { resolveFetch } = require('./audit_log');
@@ -386,10 +386,17 @@ function assessCardShape(card, dateISO, env) {
   const ticket = parlayTicket(card);
   const legs = ticket && Array.isArray(ticket.legs) ? ticket.legs.filter(Boolean) : [];
   const thin = cardIsThinDay(card, env);
-  if (thin && picks.length >= 1 && picks.length <= 2) {
+  const thinObj = card.thinDay && typeof card.thinDay === 'object' && !Array.isArray(card.thinDay) ? card.thinDay : null;
+  const noPlay = picks.length === 0 && thinObj && thinObj.reason === 'no-positive-ev';
+  const oneClear = positiveEvOnlyEnabled(env) && thin && picks.length === 1 && thinObj && thinObj.reason === 'one-clear';
+  if (noPlay) {
+    if (legs.length) issues.push('parlay-leg-count');
+  } else if (thin && picks.length >= 1 && picks.length <= 2) {
     if (picks.length === 2) {
       if (legs.length !== 2) issues.push('parlay-leg-count');
       else if (!sameMultiset(picks, legs, false)) issues.push('parlay-legs-differ');
+    } else if (oneClear) {
+      if (legs.length) issues.push('parlay-leg-count');
     } else if (legs.length && !sameMultiset(picks, legs, false)) {
       issues.push('parlay-legs-differ');
     }
@@ -1175,7 +1182,15 @@ async function checkGrading(ctx) {
     const readCard = ctx.readCard || defaultReadCard;
     ctx.prevCard = await readCard(ctx.prev);
   }
-  if (!ctx.prevCard || !straightsOf(ctx.prevCard).length) return { status: 'fail', code: 'card-missing' };
+  if (!ctx.prevCard) return { status: 'fail', code: 'card-missing' };
+  if (!straightsOf(ctx.prevCard).length) {
+    const thin = ctx.prevCard.thinDay;
+    if (thin && typeof thin === 'object' && thin.reason === 'no-positive-ev') {
+      console.log(`[daily-check] no-positive-ev date=${ctx.prev || ''} (0 picks; not a missing card)`);
+      return { status: 'ok', code: 'no-positive-ev' };
+    }
+    return { status: 'fail', code: 'card-missing' };
+  }
   let cache = null;
   try { cache = await readCache(); } catch (_) { cache = null; }
   let graded = null;

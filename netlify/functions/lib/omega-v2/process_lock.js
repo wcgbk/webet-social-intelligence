@@ -28,6 +28,7 @@ const {
   edgeSourceMode,
   straightCap05uEnabled,
   twoIfThinEnabled,
+  positiveEvOnlyEnabled,
   cardIsThinDay,
 } = require('./constants');
 const { letterFromEv, leanGradeEnabled } = require('./letter');
@@ -45,7 +46,7 @@ const { opsAlert } = require('../omega-vnext/ops_alert');
 const FLAG = 'OMEGA_PROCESS_LOCK';
 const RELOCK_ENV = 'OMEGA_CARD_RELOCK_AUTH';
 const P_SOURCE = 'pinnacle-novig';
-const FORMULA_VERSION = 'webetai-market-2026-11-30';
+const FORMULA_VERSION = 'webetai-market-2026-12-01';
 const P_TOL = 0.0005;
 const RANK_INPUT = 'ev';
 
@@ -64,6 +65,7 @@ const FORMULA_PARAMS = {
   maxStraights: MAX_STRAIGHTS,
   kellyFraction: KELLY_FRACTION,
   unitDollars: UNIT_DOLLARS,
+  publishRule: 'positive-ev-only',
 };
 
 function hashParams(params) {
@@ -308,9 +310,19 @@ function notePublishShape(card, eligible, env) {
   const n = Number(eligible);
   const eligibleN = Number.isFinite(n) && n >= 0 ? n : 0;
   const thin = card.thinDay && typeof card.thinDay === 'object' ? card.thinDay : null;
+  if (thin && thin.reason === 'no-positive-ev' && published === 0) {
+    console.log(`[process-lock] date=${card.date || ''} no-positive-ev: published 0 of ${eligibleN} eligible sides. Card passes.`);
+    card.publishLock = {
+      eligible: eligibleN,
+      published: 0,
+      reason: 'no-positive-ev',
+      cleared: Number(thin.cleared) || 0,
+    };
+    return card;
+  }
   if (eligibleN >= 3 && published >= 3) return card;
   let reason = eligibleN >= 3 ? 'short-card' : 'fewer-than-3-eligible';
-  if (thin && twoIfThinEnabled(env) && eligibleN >= 3 && published < 3) reason = 'thin-day';
+  if (thin && (twoIfThinEnabled(env) || positiveEvOnlyEnabled(env)) && eligibleN >= 3 && published < 3) reason = 'thin-day';
   console.error(`[process-lock] date=${card.date || ''} published ${published} of ${eligibleN} eligible sides: ${reason}`);
   card.publishLock = {
     eligible: eligibleN,
@@ -434,6 +446,10 @@ function checkStraight(pick, index, env, failures) {
   const letter = letterFromEv(evWant, env);
   const rating = norm(pick.rating);
   const units = unitsOf(pick);
+  if (positiveEvOnlyEnabled(env) && !(evWant > 0)) {
+    pushFail(failures, 'negative-ev', { index, ev: evWant });
+    return;
+  }
   const thinLean = !!(pick && pick.thinLean === true && twoIfThinEnabled(env));
   if (thinLean || (evWant < 0 && leanGradeEnabled(env))) {
     const letterOk = rating === 'lean' && norm(pick.grade) === 'lean';
@@ -489,10 +505,17 @@ function verifyPublishedCard(card, opts) {
   } else {
     const reason = card.publishLock && card.publishLock.reason;
     const thin = cardIsThinDay(card, env);
+    const thinObj = card.thinDay && typeof card.thinDay === 'object' && !Array.isArray(card.thinDay) ? card.thinDay : null;
+    const noPlay = picks.length === 0 && thinObj && thinObj.reason === 'no-positive-ev';
+    const oneClear = positiveEvOnlyEnabled(env) && thin && picks.length === 1 && thinObj && thinObj.reason === 'one-clear';
     const thinReason = reason === 'thin-day' && twoIfThinEnabled(env);
     const allowed = reason === 'fewer-than-3-eligible' || thinReason || thin;
-    if (picks.length === 0) {
+    if (noPlay) {
+      if (ticket && legs.length) pushFail(failures, 'parlay-leg-count', { legs: legs.length });
+    } else if (picks.length === 0) {
       pushFail(failures, 'empty-card', { straights: 0 });
+    } else if (oneClear) {
+      if (ticket && legs.length) pushFail(failures, 'parlay-leg-count', { legs: legs.length });
     } else if (thin && picks.length === 2) {
       if (!ticket || legs.length !== 2) pushFail(failures, 'parlay-leg-count', { legs: legs.length });
       else if (!sameLegs(picks, legs)) pushFail(failures, 'parlay-legs-differ');

@@ -7,13 +7,15 @@
  * OMEGA_MIRROR_PRUNE_CARD_PICKS defaults on. After a successful card_picks
  * upsert for a date, stale rows of the kinds just written are deleted.
  * Unset stays on. on/1/true/yes are on. off/0/false/blank are off (=off rolls back).
- * A dry run does not delete. A missing, empty, or non-3-straight card does not delete.
+ * A dry run does not delete. A missing, empty, or non-3-straight card does not delete,
+ * except a positive-EV no-play card (zero straights) and a one-clear card (one straight),
+ * which remove the rows they no longer publish. OMEGA_POSITIVE_EV_ONLY=off skips that.
  */
 const crypto = require('crypto');
 const S = require('./clv-supabase');
 const { buildDay, lineTypeFor } = require('./clv-sync');
 const { dailyResultsResyncEnabled, kpiTodayPendingEnabled } = require('./default_on_flag');
-const { twoIfThinEnabled } = require('./omega-v2/constants');
+const { twoIfThinEnabled, positiveEvOnlyEnabled } = require('./omega-v2/constants');
 
 const PICKS_STORE = 'edge-picks-omega';
 const ODDS_STORE = 'odds-master';
@@ -143,13 +145,24 @@ async function deleteStaleCardPicks(date, kind, keys, env, fetchImpl) {
   return match ? Number(match[1]) : 0;
 }
 
+function thinMark(rows) {
+  const thin = rows && rows.thinDay;
+  if (!thin || typeof thin !== 'object' || Array.isArray(thin)) return null;
+  return thin;
+}
+
 function completeStraightSet(n, rows, env) {
   if (n === 3) return true;
-  if (n !== 2 || !twoIfThinEnabled(env)) return false;
-  const thin = rows && rows.thinDay;
-  if (!thin || typeof thin !== 'object' || Array.isArray(thin)) return false;
+  const thin = thinMark(rows);
+  if (!thin) return false;
   const cleared = Number(thin.cleared);
-  return Number.isFinite(cleared) && cleared >= 0 && cleared < 3;
+  if (n === 2 && twoIfThinEnabled(env)) {
+    return Number.isFinite(cleared) && cleared >= 0 && cleared < 3;
+  }
+  if (n === 1 && positiveEvOnlyEnabled(env)) {
+    return thin.reason === 'one-clear' && cleared === 1;
+  }
+  return false;
 }
 
 /**
@@ -196,6 +209,69 @@ async function pruneStaleCardPicks(rows, env, fetchImpl, counts, errors) {
     if (attempted) counts.card_picks_pruned = (counts.card_picks_pruned || 0) + pruned;
   } catch (e) {
     errors.push(redact(`card_picks prune: ${e.message}`, env));
+  }
+}
+
+async function deleteByUrl(url, env, fetchImpl) {
+  S.requireEnv(env, ['SUPABASE_SERVICE_ROLE_KEY']);
+  const key = env.SUPABASE_SERVICE_ROLE_KEY;
+  const f = fetchImpl || fetch;
+  const resp = await f(url, {
+    method: 'DELETE',
+    headers: {
+      apikey: key,
+      Authorization: `Bearer ${key}`,
+      'Content-Type': 'application/json',
+      'Content-Profile': 'clv',
+      Prefer: 'return=representation',
+    },
+  });
+  if (!resp || !resp.ok) {
+    const text = resp && resp.text ? await resp.text().catch(() => '') : '';
+    const status = resp && resp.status;
+    throw new Error(redact(`supabase card wipe HTTP ${status}: ${String(text).slice(0, 300)}`, env));
+  }
+  let body = null;
+  if (typeof resp.json === 'function') {
+    try { body = await resp.json(); } catch (_) { body = null; }
+  }
+  if (Array.isArray(body)) return body.length;
+  const range = resp.headers && typeof resp.headers.get === 'function'
+    ? resp.headers.get('content-range')
+    : null;
+  const match = range && String(range).match(/\/(\d+)\s*$/);
+  return match ? Number(match[1]) : 0;
+}
+
+/**
+ * Positive-EV cards that publish fewer than two straights must not leave
+ * yesterday's parlays, or a prior 3-straight set, on the date.
+ * A dry run, a flag-off caller, and any other thin reason do not delete.
+ */
+async function syncPositiveEvCardRows(card, built, date, env, fetchImpl, dry, counts, errors) {
+  try {
+    if (dry || !pruneCardPicksEnabled(env) || !positiveEvOnlyEnabled(env)) return;
+    const thin = card && card.thinDay;
+    if (!thin || typeof thin !== 'object') return;
+    const day = String(date || '');
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) return;
+    const picks = (built && built.card_picks) || [];
+    const hasStraight = picks.some((row) => row && row.kind === 'straight');
+    const hasParlay = ((built && built.parlays) || []).length > 0;
+    const wipeStraights = thin.reason === 'no-positive-ev' && !hasStraight;
+    const wipeParlay = wipeStraights || (thin.reason === 'one-clear' && Number(thin.cleared) === 1 && !hasParlay);
+    if (!wipeStraights && !wipeParlay) return;
+    let pruned = 0;
+    if (wipeStraights) {
+      pruned += await deleteByUrl(`${S.SUPABASE_URL}/rest/v1/card_picks?date=eq.${day}&kind=eq.straight`, env, fetchImpl);
+    }
+    if (wipeParlay) {
+      pruned += await deleteByUrl(`${S.SUPABASE_URL}/rest/v1/card_picks?date=eq.${day}&kind=eq.parlay`, env, fetchImpl);
+      pruned += await deleteByUrl(`${S.SUPABASE_URL}/rest/v1/parlays?date=eq.${day}`, env, fetchImpl);
+    }
+    counts.card_picks_pruned = (counts.card_picks_pruned || 0) + pruned;
+  } catch (e) {
+    errors.push(redact(`card_picks wipe: ${e.message}`, env));
   }
 }
 
@@ -1164,6 +1240,7 @@ async function mirrorDay(date, deps = {}) {
       await writeTable('card_picks', built.card_picks, env, fetchImpl, dry, counts, errors);
       await writeTable('parlays', built.parlays, env, fetchImpl, dry, counts, errors);
       await writeTable('board_rejections', built.board_rejections, env, fetchImpl, dry, counts, errors);
+      await syncPositiveEvCardRows(card, built, date, env, fetchImpl, dry, counts, errors);
     } catch (e) {
       errors.push(redact(`card: ${e.message}`, env));
     }
@@ -1278,6 +1355,7 @@ async function mirrorTodayCard(date, deps = {}) {
     await writeTable('cards', built.cards, env, fetchImpl, false, counts, errors);
     await writeTable('card_picks', built.card_picks, env, fetchImpl, false, counts, errors);
     await writeTable('parlays', built.parlays, env, fetchImpl, false, counts, errors);
+    await syncPositiveEvCardRows(card, built, date, env, fetchImpl, false, counts, errors);
     const ok = errors.length === 0;
     if (ok) {
       try {

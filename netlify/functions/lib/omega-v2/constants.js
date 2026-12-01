@@ -874,9 +874,21 @@ function twoIfThinEnabled(env) {
   return namedDefaultOn(TWO_IF_THIN_ENV, env);
 }
 
-/** A published card that stopped at 1 or 2 because fewer than 3 sides cleared. */
+/**
+ * Never publish a straight or a parlay leg with EV <= 0.
+ * Default on. OMEGA_POSITIVE_EV_ONLY=off restores the 11/30 lean padding
+ * (top two Leans when nothing clears, and a Lean fill when one clears).
+ * Three or more clears, and exactly two clears, stay the same either way.
+ */
+const POSITIVE_EV_ONLY_ENV = 'OMEGA_POSITIVE_EV_ONLY';
+
+function positiveEvOnlyEnabled(env) {
+  return namedDefaultOn(POSITIVE_EV_ONLY_ENV, env);
+}
+
+/** A published card that stopped below 3 because fewer than 3 sides cleared. */
 function cardIsThinDay(card, env) {
-  if (!twoIfThinEnabled(env)) return false;
+  if (!twoIfThinEnabled(env) && !positiveEvOnlyEnabled(env)) return false;
   const thin = card && card.thinDay;
   if (!thin || typeof thin !== 'object' || Array.isArray(thin)) return false;
   const cleared = Number(thin.cleared);
@@ -1035,6 +1047,8 @@ module.exports = {
   equalSportEnabled,
   TWO_IF_THIN_ENV,
   twoIfThinEnabled,
+  POSITIVE_EV_ONLY_ENV,
+  positiveEvOnlyEnabled,
   cardIsThinDay,
   FORMULA_MODELLESS_HAIRCUT,
   FORMULA_DOG_CAP_AMERICAN,

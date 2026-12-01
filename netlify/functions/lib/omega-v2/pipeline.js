@@ -500,6 +500,11 @@ async function buildCard(input) {
     pass: picks.length === 0 && parlayLegs.length === 0,
     short: picks.length > 0 && picks.length < 3 && !thinDay,
     ...(thinDay ? { thinDay } : {}),
+    ...(thinDay && thinDay.reason === 'no-positive-ev' ? {
+      noPlays: true,
+      noPlaysTitle: 'No Qualifying Plays Today',
+      noPlaysReason: 'No side cleared a positive expected value. The card passes.',
+    } : {}),
     v1WouldParlay: false,
     parlaySource: forceTop3 ? 'top3-straights' : (sizedParlay.publish ? 'calibrated-edge' : null),
     ...(forceTop3 ? { selectionRule: 'force-top3' } : {}),

@@ -33,6 +33,8 @@ delete process.env.OMEGA_EQUAL_SPORT;
 delete process.env.OMEGA_LEAN_GRADE;
 delete process.env.OMEGA_TWO_IF_THIN;
 delete process.env.OMEGA_V2_SPORT_CAP;
+// Lean padding in this file is the =off rollback of the positive-EV rule.
+process.env.OMEGA_POSITIVE_EV_ONLY = 'off';
 delete process.env.OMEGA_V2_STRAIGHT_CAP_05U;
 
 function close(a, b, label) {

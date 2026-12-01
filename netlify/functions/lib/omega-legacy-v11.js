@@ -7011,6 +7011,30 @@ async function storePicks(dateISO, picksData) {
     }
   }
 
+  if (!_simMode) {
+    try {
+      const { refuseLockedOverwrite } = require('./omega-v2/process_lock');
+      const auth = { Authorization: `Bearer ${token}` };
+      const gate = await refuseLockedOverwrite(dateISO, picksData, {
+        now: new Date(),
+        readSnapshot: async (key) => {
+          const resp = await fetch(`${storeUrl}/${key}`, { headers: auth });
+          if (!resp.ok) return null;
+          return resp.json();
+        },
+        readCurrent: async () => {
+          const resp = await fetch(`${storeUrl}/picks-${dateISO}`, { headers: auth });
+          if (!resp.ok) return null;
+          return resp.json();
+        },
+      });
+      if (gate.refused) return;
+    } catch (lockErr) {
+      if (lockErr && lockErr.code === 'PROCESS_LOCK') return;
+      console.error(`[process-lock] legacy storePicks ${lockErr && lockErr.message ? lockErr.message : lockErr}`);
+    }
+  }
+
   let bodyToStore = picksData;
   if (!_simMode) {
     try {

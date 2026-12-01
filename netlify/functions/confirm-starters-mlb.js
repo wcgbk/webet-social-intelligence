@@ -308,6 +308,20 @@ exports.handler = async () => {
       let payload = picksData;
       if (store === 'edge-picks-omega') {
         try {
+          const { refuseLockedOverwrite } = require('./lib/omega-v2/process_lock');
+          const gate = await refuseLockedOverwrite(todayISO, picksData, {
+            now: new Date(),
+            readSnapshot: (key) => blobGetStrict(store, key, token),
+            readCurrent: () => blobGet(store, `picks-${todayISO}`, token),
+          });
+          if (gate.refused) {
+            perStore.push({ store, skipped: true, reason: 'process-lock' });
+            continue;
+          }
+        } catch (lockErr) {
+          console.error(`[process-lock] confirm-starters ${lockErr && lockErr.message ? lockErr.message : lockErr}`);
+        }
+        try {
           const { guardCardWrite } = require('./lib/omega-vnext/card_lock');
           payload = await guardCardWrite(todayISO, picksData, {
             now: new Date(),

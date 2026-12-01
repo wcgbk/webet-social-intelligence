@@ -1886,6 +1886,42 @@ async function checkExternalChanges(ctx) {
   return { status: 'ok', code: 'ok', ledger: ledger.entries.length };
 }
 
+function processLockOn(env) {
+  try {
+    return require('../omega-v2/process_lock').processLockEnabled(env);
+  } catch (_) {
+    return false;
+  }
+}
+
+/**
+ * Hard fail when the published card's win %, edge, EV, grade, rank input,
+ * or stake does not come from the one named p. Does not write the card.
+ * OMEGA_PROCESS_LOCK=off omits this check so older reports stay the same.
+ */
+async function checkProcessLock(ctx) {
+  let card = ctx && ctx.card;
+  if (!card) {
+    try {
+      const readCard = ctx.readCard || defaultReadCard;
+      card = await readCard(ctx.date);
+    } catch (_) {
+      card = null;
+    }
+  }
+  const { verifyPublishedCard, logVerifyFailure } = require('../omega-v2/process_lock');
+  const report = verifyPublishedCard(card, { env: ctx && ctx.env });
+  if (!report.ok) {
+    logVerifyFailure(report, ctx && ctx.date);
+    return {
+      status: 'fail',
+      code: report.code || 'p-source-mismatch',
+      failures: (report.failures || []).slice(0, 8),
+    };
+  }
+  return { status: 'ok', code: 'ok' };
+}
+
 function dailyChecks(env) {
   const checks = [
     ['pulls', (ctx) => ctx.date, checkPulls],
@@ -1904,6 +1940,9 @@ function dailyChecks(env) {
     ['credits', (ctx) => ctx.date, checkCredits],
     ['external-changes', (ctx) => ctx.date, checkExternalChanges],
   );
+  if (processLockOn(env)) {
+    checks.push(['process-lock', (ctx) => ctx.date, checkProcessLock]);
+  }
   return checks;
 }
 
@@ -2001,6 +2040,7 @@ module.exports = {
   assessSameDay,
   sameDayCheckEnabled,
   dailyChecks,
+  checkProcessLock,
   assessBounds,
   assessGrades,
   assessCloses,

@@ -8,6 +8,8 @@ process.env.OMEGA_STALE_EDGE = 'off';
 process.env.OMEGA_EQUAL_SPORT = 'off';
 process.env.OMEGA_LEAN_GRADE = 'off';
 process.env.OMEGA_CLV_MOVED_LINE = 'off';
+// Process-lock stamps and the 11:00 refuse stay off so legacy fixtures stay byte-identical.
+process.env.OMEGA_PROCESS_LOCK = 'off';
 
 /**
  * Omega pipeline v2 test gate.
@@ -547,6 +549,13 @@ async function main() {
     { stdio: 'inherit' }
   );
   if (marketP.status !== 0) throw new Error('market probability and favorite cap gate failed');
+
+  const processLock = require('child_process').spawnSync(
+    process.execPath,
+    [path.join(root, 'test-omega-process-lock.js')],
+    { stdio: 'inherit' }
+  );
+  if (processLock.status !== 0) throw new Error('process lock gate failed');
 
   const blendP = require('child_process').spawnSync(
     process.execPath,

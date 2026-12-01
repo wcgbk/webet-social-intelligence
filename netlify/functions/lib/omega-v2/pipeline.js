@@ -11,7 +11,7 @@ const {
 } = require('./market_skill');
 const {
   gameKey, marketFamily, annotateCandidate, selectStraights, selectForcedTop3, pastPregameCutoff, pregameClockMs,
-  buildDebugTrace,
+  buildDebugTrace, orderForcedPool,
 } = require('./select');
 const { sizeStraights, sizeForcedStraights, sumUnits } = require('./size');
 const { recheckPrices, validateCard, autoCorrectCard, parseAmerican, toParlay, toPick } = require('./guards');
@@ -539,6 +539,24 @@ async function buildCard(input) {
   boardStampState.set(published, { fit, skill: marketSkill, overlay });
   if (input && input.debugTrace) {
     published.debugTrace = buildDebugTrace(annotated, straights, pregameOpts);
+  }
+  // Names the one p and the frozen formula. Flag off leaves the card untouched.
+  // A failed count or stamp still returns the card.
+  try {
+    const { processLockEnabled, stampPublishedCard, notePublishShape } = require('./process_lock');
+    if (processLockEnabled()) {
+      let eligible = 0;
+      if (forceTop3) {
+        const pool = orderForcedPool(rankedKept, pregameOpts);
+        eligible = Array.isArray(pool) ? pool.length : 0;
+      } else {
+        eligible = (rankedKept || []).filter((cand) => cand && cand.qualified).length;
+      }
+      notePublishShape(published, eligible);
+      stampPublishedCard(published);
+    }
+  } catch (err) {
+    console.error(`[process-lock] stamp ${err && err.message ? err.message : err}`);
   }
   return published;
 }

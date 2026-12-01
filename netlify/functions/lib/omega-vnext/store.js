@@ -3,6 +3,7 @@
 const { SITE_ID, BLOB_STORE } = require('./config');
 const { replayNoWrite } = require('./no_write');
 const { guardCardWrite, liveStoreDeps } = require('./card_lock');
+const { refuseLockedOverwrite } = require('../omega-v2/process_lock');
 
 async function blobFetch(path, { method = 'GET', body } = {}) {
   const token = process.env.NETLIFY_AUTH_TOKEN;
@@ -71,6 +72,16 @@ async function lockRawCard(dateISO, data, opts) {
  */
 async function writePicksRaw(dateISO, data) {
   const options = arguments[2] || {};
+  const gate = await refuseLockedOverwrite(dateISO, data, Object.assign({
+    env: options.env,
+    now: options.now,
+    dryRun: !!options.dryRun,
+    shadow: !!options.shadow,
+    simMode: !!options.simMode,
+    replay: !!options.replay,
+    store: options.store || null,
+  }, liveStoreDeps(dateISO, options.store || null)));
+  if (gate.refused) return false;
   const key = `picks-${dateISO}`;
   let body = data;
   if (!options.cardLockApplied) {
@@ -203,6 +214,19 @@ async function storePicks(dateISO, picksData, opts = {}) {
       err.code = 'OVERWRITE_GUARD';
       throw err;
     }
+  }
+
+  if (liveMainCardWrite(target, dateISO)) {
+    const gate = await refuseLockedOverwrite(dateISO, payload, Object.assign({
+      env: opts.env,
+      now: opts.now,
+      dryRun: !!opts.dryRun,
+      shadow: !!opts.shadow,
+      simMode: !!opts.simMode,
+      replay: !!opts.replay,
+      store: opts.stores && opts.stores.main,
+    }, liveStoreDeps(dateISO, (opts.stores && opts.stores.main) || null)));
+    if (gate.refused) return false;
   }
 
   payload = await lockLivePayload(dateISO, payload, opts, target);

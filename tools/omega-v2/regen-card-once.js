@@ -54,6 +54,22 @@ function siteOrigin() {
   return String(process.env.URL || 'https://webetsocial.com').replace(/\/$/, '');
 }
 
+/**
+ * OMEGA_PROCESS_LOCK refuses this tool unless OMEGA_CARD_RELOCK_AUTH is the
+ * ET date. The regen-once blob is not a re-run authorization. =off returns
+ * null and the old one-shot path stays. A load failure blocks the overwrite.
+ */
+function processLockBlockEnv(date) {
+  try {
+    const { processLockEnabled, relockAuthorized, RELOCK_ENV } = require('../../netlify/functions/lib/omega-v2/process_lock');
+    if (!processLockEnabled()) return null;
+    if (relockAuthorized(date)) return null;
+    return RELOCK_ENV;
+  } catch (_) {
+    return 'OMEGA_CARD_RELOCK_AUTH';
+  }
+}
+
 function fingerprint(card) {
   return (card && card.picks || []).map((pick) => [
     pick.sport, pick.matchup, pick.pick, pick.odds, pick.units, pick.ev, pick.pBlend, pick.stakeUsd,
@@ -126,9 +142,16 @@ async function main() {
     'sync-supabase-background?date= header x-picks-secret',
     'seedCardLock --force',
   ].join('\n'));
+  const blockedEnv = processLockBlockEnv(date);
   if (dry) {
     console.log('dry-run: no blob write, no POST, no lock reseed');
+    if (blockedEnv) console.log(`[process-lock] a live run needs ${blockedEnv}=${date}`);
     return;
+  }
+  if (blockedEnv) {
+    console.error(`[process-lock] REFUSED overwrite of picks-${date} after 11:00 ET reason=regen-once`);
+    console.error(`[process-lock] set ${blockedEnv}=${date}. Only WeBet can order a re-run.`);
+    process.exit(1);
   }
   if (!process.env.NETLIFY_AUTH_TOKEN) {
     console.error('NETLIFY_AUTH_TOKEN missing');

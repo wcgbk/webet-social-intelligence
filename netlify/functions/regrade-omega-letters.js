@@ -122,6 +122,15 @@ async function loadCard(date, opts) {
     return {
       card,
       write: async (data) => {
+        const { refuseLockedOverwrite } = require('./lib/omega-v2/process_lock');
+        const gate = await refuseLockedOverwrite(date, data, {
+          env: opts && opts.env,
+          now: opts && opts.now,
+          store,
+          readCurrent: () => store.get(key, { type: 'json' }),
+          readSnapshot: (snapKey) => store.get(snapKey, { type: 'json' }),
+        });
+        if (gate.refused) return false;
         const locked = await lockRegradeCard(date, data, store);
         return store.setJSON(key, locked);
       },
@@ -134,6 +143,12 @@ async function loadCard(date, opts) {
   return {
     card: located ? located.card : null,
     write: async (data) => {
+      const { refuseLockedOverwrite } = require('./lib/omega-v2/process_lock');
+      const gate = await refuseLockedOverwrite(date, data, Object.assign({
+        env: opts && opts.env,
+        now: opts && opts.now,
+      }, liveStoreDeps(date, via === 'sdk' ? sdkStore : null)));
+      if (gate.refused) return false;
       const locked = await lockRegradeCard(date, data, via === 'sdk' ? sdkStore : null);
       if (via === 'sdk') {
         if (!sdkStore || typeof sdkStore.setJSON !== 'function') {

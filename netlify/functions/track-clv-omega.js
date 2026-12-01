@@ -931,6 +931,21 @@ async function writeClvData(dateISO, clvData, storeImpl) {
 
 async function writePicksData(dateISO, picksData) {
   try {
+    const { refuseLockedOverwrite } = require('./lib/omega-v2/process_lock');
+    const gate = await refuseLockedOverwrite(dateISO, picksData, {
+      readCurrent: async () => {
+        try {
+          const { getStore } = await import('@netlify/blobs');
+          const store = getStore('edge-picks-omega');
+          return await store.get(`picks-${dateISO}`, { type: 'json' });
+        } catch (_) { return null; }
+      },
+    });
+    if (gate.refused) return false;
+  } catch (lockErr) {
+    console.error(`[process-lock] writePicksData ${lockErr && lockErr.message ? lockErr.message : lockErr}`);
+  }
+  try {
     const { getStore } = await import('@netlify/blobs');
     const store = getStore('edge-picks-omega');
     await store.setJSON(`picks-${dateISO}`, picksData);
@@ -1880,6 +1895,21 @@ async function handle(event, deps) {
           return p;
         });
 
+        if (anyChanged) {
+          const updatedPicksData = { ...picksData, picks: updatedPicksArr };
+          try {
+            const { refuseLockedOverwrite } = require('./lib/omega-v2/process_lock');
+            const gate = await refuseLockedOverwrite(dateISO, updatedPicksData, {
+              readCurrent: async () => picksData,
+            });
+            if (gate.refused) {
+              console.error(`[process-lock] result write skipped for picks-${dateISO}`);
+              anyChanged = false;
+            }
+          } catch (lockErr) {
+            console.error(`[process-lock] result write ${lockErr && lockErr.message ? lockErr.message : lockErr}`);
+          }
+        }
         if (anyChanged) {
           const updatedPicksData = { ...picksData, picks: updatedPicksArr };
           try {

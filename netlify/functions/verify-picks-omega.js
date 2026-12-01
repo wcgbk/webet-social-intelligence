@@ -1086,6 +1086,19 @@ async function updatePicksBlob(dateKey, picksData, deps) {
   const token = process.env.NETLIFY_AUTH_TOKEN;
   if (!token) return false;
 
+  try {
+    const { refuseLockedOverwrite } = require('./lib/omega-v2/process_lock');
+    const gate = await refuseLockedOverwrite(dateKey, picksData, {
+      env: deps && deps.env,
+      now: deps && deps.now,
+      readSnapshot: (key) => omegaBlobGet(key, token),
+      readCurrent: () => omegaBlobGet(`picks-${dateKey}`, token),
+    });
+    if (gate.refused) return false;
+  } catch (lockErr) {
+    console.error(`[process-lock] verify ${lockErr && lockErr.message ? lockErr.message : lockErr}`);
+  }
+
   let body = picksData;
   try {
     const { guardCardWrite } = require('./lib/omega-vnext/card_lock');

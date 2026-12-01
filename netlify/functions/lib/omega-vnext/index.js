@@ -977,6 +977,19 @@ async function generateOmegaVnext(opts = {}) {
   if (!dryRun && shadow) {
     await storeShadowPicks(dateISO, picksData);
   } else if (!dryRun) {
+    try {
+      const {
+        processLockEnabled, stampPublishedCard, verifyPublishedCard, logVerifyFailure,
+      } = require('../omega-v2/process_lock');
+      if (processLockEnabled()) {
+        if (built && built.publishLock) picksData.publishLock = built.publishLock;
+        stampPublishedCard(picksData);
+        const report = verifyPublishedCard(picksData);
+        if (!report.ok) logVerifyFailure(report, dateISO);
+      }
+    } catch (lockErr) {
+      console.error(`[process-lock] publish check ${lockErr && lockErr.message ? lockErr.message : lockErr}`);
+    }
     await storePicks(dateISO, picksData, { force, simMode });
     // Private generate-time health. Soft-fail only; never changes the card or the return value.
     if (process.env.OMEGA_REPLAY_NO_WRITE !== '1') {

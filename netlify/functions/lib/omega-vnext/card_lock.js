@@ -416,7 +416,36 @@ async function consumeRegenOnce(dateISO, nextCard, options) {
 async function guardCardWrite(dateISO, nextCard, deps) {
   const options = deps || {};
   if (skipGuard(dateISO, options)) return nextCard;
-  if (await consumeRegenOnce(dateISO, nextCard, options)) return nextCard;
+  let processLockOn = false;
+  let authorized = false;
+  try {
+    const lockApi = require('../omega-v2/process_lock');
+    const env = options.env != null ? options.env : process.env;
+    processLockOn = lockApi.processLockEnabled(env);
+    authorized = processLockOn && lockApi.relockAuthorized(dateISO, env);
+  } catch (_) {
+    processLockOn = false;
+    authorized = false;
+  }
+  if (authorized) {
+    if (usableCard(nextCard)) {
+      const taken = snapshotFromCard(nextCard);
+      taken.date = dateISO || taken.date;
+      try {
+        const write = options.writeSnapshot || ((storeKey, value) => writeStoreKey(null, storeKey, value));
+        await write(snapshotKey(dateISO), taken);
+        emit(options.log, `[process-lock] relock authorized for ${dateISO}; lock re-snapshotted (${taken.picks.length} picks)`);
+      } catch (err) {
+        emit(options.log, `[process-lock] relock resnapshot failed for ${dateISO}: ${err && err.message ? err.message : err}`);
+      }
+    } else {
+      emit(options.log, `[process-lock] relock authorized for ${dateISO}`);
+    }
+    return nextCard;
+  }
+  // The regen-once blob is not a re-run authorization. OMEGA_PROCESS_LOCK
+  // refuses it. =off keeps the old one-shot blob.
+  if (!processLockOn && await consumeRegenOnce(dateISO, nextCard, options)) return nextCard;
   const log = options.log;
   const key = snapshotKey(dateISO);
 
@@ -506,6 +535,29 @@ async function seedCardLock(dateISO, card, deps) {
       err.code = 'SNAPSHOT_EXISTS';
       throw err;
     }
+  }
+  let blockReseed = false;
+  try {
+    const lockApi = require('../omega-v2/process_lock');
+    const env = options.env != null ? options.env : process.env;
+    if (lockApi.processLockEnabled(env) && isCardLocked(dateISO, options.now) && !lockApi.relockAuthorized(dateISO, env)) {
+      let existing = null;
+      try {
+        if (typeof options.readSnapshot === 'function') existing = await options.readSnapshot(key);
+        else existing = await readStoreKey(null, key);
+      } catch (_) { existing = null; }
+      if (snapshotUsable(existing)) {
+        blockReseed = true;
+        try {
+          await lockApi.recordProcessRefusal(dateISO, { reason: 'reseed', via: 'seed' }, options);
+        } catch (_) { /* the reseed still refuses */ }
+      }
+    }
+  } catch (_) { blockReseed = false; }
+  if (blockReseed) {
+    const err = new Error(`process lock refused reseed of ${dateISO} after 11:00 ET`);
+    err.code = 'PROCESS_LOCK';
+    throw err;
   }
   const snap = snapshotFromCard(card);
   snap.date = dateISO;

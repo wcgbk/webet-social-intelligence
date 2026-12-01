@@ -725,4 +725,9 @@ module.exports = {
   priorWeight,
   nhlMoneylineLocked,
   shrinkKFor,
+  fitPlatt,
+  applyPlatt,
+  fitIsotonic,
+  applyIsotonic,
+  oneLogLoss,
 };

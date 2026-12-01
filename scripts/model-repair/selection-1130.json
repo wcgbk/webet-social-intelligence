@@ -1,0 +1,964 @@
+{
+  "note": "pin EV uses recomputed Pinnacle power no-vig of both stored sharp prices, times the DK/HR decimal, minus 1.",
+  "devigCheck": {
+    "pinnaclePowerRowsCompared": 2646,
+    "meanAbsPowerVsStored": 4.759672122294641e-18,
+    "meanAbsMultVsStored": 0.006254331529029789,
+    "maxAbsPowerVsStored": 1.1102230246251565e-16,
+    "mismatchesOver1e6": 0,
+    "sampleMismatch": []
+  },
+  "quoteKindsOnBestDkHr": {
+    "stored-only": 1400,
+    "snapshot-exact": 2261,
+    "other-book-power-both": 602,
+    "board-sharp": 2646,
+    "consensus-multiplicative": 680
+  },
+  "examples": [
+    {
+      "date": "2026-11-30",
+      "side": "Chicago Blackhawks +1.5",
+      "market": "Spread",
+      "line": 1.5,
+      "book": "draftkings",
+      "odds": -105,
+      "decimal": 1.952381,
+      "implied": 0.512195,
+      "sharpBook": "pinnacle",
+      "sharpDevig": "power",
+      "sharpOdds": -104,
+      "sharpOddsOther": -108,
+      "impliedSharp": 0.509804,
+      "impliedOpp": 0.519231,
+      "overround": 0.029035,
+      "k": 1.043073,
+      "pPower": 0.49522228695834114,
+      "pMult": 0.49541956760718214,
+      "storedPMkt": 0.49522228695834114,
+      "storedPower": 0.49522228695834114,
+      "powerMinusStored": 0,
+      "pCal": 0.517228204625864,
+      "pModel": 0.5639907796693502,
+      "evAtPower": -0.03313743974800065,
+      "evAtStoredPCal": 0.009826494745734493,
+      "evAtBlend35Cal": -0.01809565016633996,
+      "blend35": 0.5029266182074844,
+      "blendModel": 0.5194049104646489,
+      "boardEv": 0.0098,
+      "boardEdge": 0.022
+    },
+    {
+      "date": "2026-11-30",
+      "side": "Nashville Predators +1.5",
+      "market": "Spread",
+      "line": 1.5,
+      "book": "hardrockbet",
+      "odds": -210,
+      "decimal": 1.47619,
+      "implied": 0.677419,
+      "sharpBook": "pinnacle",
+      "sharpDevig": "power",
+      "sharpOdds": -217,
+      "sharpOddsOther": 188,
+      "impliedSharp": 0.684543,
+      "impliedOpp": 0.347222,
+      "overround": 0.031765,
+      "k": 1.051705,
+      "pPower": 0.6712585198144707,
+      "pMult": 0.6634676631704107,
+      "storedPMkt": 0.6712585198144707,
+      "storedPower": 0.6712585198144707,
+      "powerMinusStored": 0,
+      "pCal": 0.680639772490556,
+      "pModel": 0.7005749344272372,
+      "evAtPower": -0.009094565988162273,
+      "evAtStoredPCal": 0.004753949867011276,
+      "evAtBlend35Cal": -0.004223886899458407,
+      "blend35": 0.6745580121003668,
+      "blendModel": 0.6816872829554107,
+      "boardEv": 0.0048,
+      "boardEdge": 0.0094
+    },
+    {
+      "date": "2026-11-30",
+      "side": "Dallas Mavericks",
+      "market": "Moneyline",
+      "line": null,
+      "book": "hardrockbet",
+      "odds": 125,
+      "decimal": 2.25,
+      "implied": 0.444444,
+      "sharpBook": "pinnacle",
+      "sharpDevig": "power",
+      "sharpOdds": 124,
+      "sharpOddsOther": -140,
+      "impliedSharp": 0.446429,
+      "impliedOpp": 0.583333,
+      "overround": 0.029762,
+      "k": 1.044805,
+      "pPower": 0.43058524807968246,
+      "pMult": 0.4335260115606936,
+      "storedPMkt": 0.43058524807968246,
+      "storedPower": 0.43058524807968246,
+      "powerMinusStored": 0,
+      "pCal": 0.44254030785796616,
+      "pModel": 0.47486324725851103,
+      "evAtPower": -0.031183191820714495,
+      "evAtStoredPCal": -0.004284307319576186,
+      "evAtBlend35Cal": -0.02178762456609884,
+      "blend35": 0.4347610557484005,
+      "blendModel": 0.4459933647868848,
+      "boardEv": -0.0043,
+      "boardEdge": 0.012
+    },
+    {
+      "date": "2026-11-30",
+      "side": "Carolina Hurricanes",
+      "market": "Moneyline",
+      "line": null,
+      "book": "hardrockbet",
+      "odds": -200,
+      "decimal": 1.5,
+      "implied": 0.666667,
+      "sharpBook": "pinnacle",
+      "sharpDevig": "power",
+      "sharpOdds": -204,
+      "sharpOddsOther": 181,
+      "impliedSharp": 0.671053,
+      "impliedOpp": 0.355872,
+      "overround": 0.026925,
+      "k": 1.043078,
+      "pPower": 0.6596197241139646,
+      "pMult": 0.6534585746204004,
+      "storedPMkt": 0.6596197241139645,
+      "storedPower": 0.6596197241139645,
+      "powerMinusStored": 1.1102230246251565e-16,
+      "pCal": 0.6554419155051691,
+      "pModel": 0.6441463588962035,
+      "evAtPower": -0.010570413829052994,
+      "evAtStoredPCal": -0.016837126742246467,
+      "evAtBlend35Cal": -0.012759592204025783,
+      "blend35": 0.6581602718639828,
+      "blendModel": 0.6542406599836842,
+      "boardEv": -0.0168,
+      "boardEdge": -0.0042
+    },
+    {
+      "date": "2026-11-30",
+      "side": "Denver Nuggets",
+      "market": "Moneyline",
+      "line": null,
+      "book": "hardrockbet",
+      "odds": 110,
+      "decimal": 2.1,
+      "implied": 0.47619,
+      "sharpBook": "pinnacle",
+      "sharpDevig": "power",
+      "sharpOdds": 104,
+      "sharpOddsOther": -117,
+      "impliedSharp": 0.490196,
+      "impliedOpp": 0.539171,
+      "overround": 0.029367,
+      "k": 1.043654,
+      "pPower": 0.47517457649917827,
+      "pMult": 0.47621137640449435,
+      "storedPMkt": 0.47517457649917827,
+      "storedPower": 0.47517457649917827,
+      "powerMinusStored": 0,
+      "pCal": 0.4398112813862203,
+      "pModel": 0.3441994094141487,
+      "evAtPower": -0.0021333893517255786,
+      "evAtStoredPCal": -0.07639630908893735,
+      "evAtBlend35Cal": -0.028223660264294792,
+      "blend35": 0.4627506379693834,
+      "blendModel": 0.42794959737440047,
+      "boardEv": -0.0764,
+      "boardEdge": -0.0354
+    }
+  ],
+  "publishedBlend": [
+    {
+      "side": "Chicago Blackhawks +1.5",
+      "pBetIf035Cal": 0.5029266182074844,
+      "evIf035": -0.01809565016633996,
+      "evPower": -0.03313743974800065,
+      "evPCal": 0.009826494745734493
+    },
+    {
+      "side": "Nashville Predators +1.5",
+      "pBetIf035Cal": 0.6745580121003668,
+      "evIf035": -0.004223886899458407,
+      "evPower": -0.009094565988162273,
+      "evPCal": 0.004753949867011276
+    },
+    {
+      "side": "Dallas Mavericks",
+      "pBetIf035Cal": 0.4347610557484005,
+      "evIf035": -0.02178762456609884,
+      "evPower": -0.031183191820714495,
+      "evPCal": -0.004284307319576186
+    },
+    {
+      "side": "Carolina Hurricanes",
+      "pBetIf035Cal": 0.6581602718639828,
+      "evIf035": -0.012759592204025783,
+      "evPower": -0.010570413829052994,
+      "evPCal": -0.016837126742246467
+    },
+    {
+      "side": "Denver Nuggets",
+      "pBetIf035Cal": 0.4627506379693834,
+      "evIf035": -0.028223660264294792,
+      "evPower": -0.0021333893517255786,
+      "evPCal": -0.07639630908893735
+    }
+  ],
+  "todayPairSums": [
+    {
+      "key": "montreal canadiens utah mammoth|Moneyline|null",
+      "sum": 0.9999999999813785
+    },
+    {
+      "key": "binghamton bearcats fairleigh dickinson knights|Moneyline|null",
+      "sum": 1.0000000000213314
+    },
+    {
+      "key": "columbus blue jackets pittsburgh penguins|Moneyline|null",
+      "sum": 1.000000000029705
+    },
+    {
+      "key": "chicago blackhawks winnipeg jets|Moneyline|null",
+      "sum": 0.9999999999845457
+    },
+    {
+      "key": "new orleans pelicans sacramento kings|Moneyline|null",
+      "sum": 1.0000000000908122
+    },
+    {
+      "key": "ottawa senators nashville predators|Moneyline|null",
+      "sum": 0.999999999983676
+    },
+    {
+      "key": "western illinois leathernecks houston christian huskies|Moneyline|null",
+      "sum": 1.0000000000410276
+    },
+    {
+      "key": "san antonio spurs milwaukee bucks|Moneyline|null",
+      "sum": 0.9999999999410875
+    },
+    {
+      "key": "philadelphia flyers toronto maple leafs|Moneyline|null",
+      "sum": 1.0000000000184357
+    },
+    {
+      "key": "boston celtics dallas mavericks|Moneyline|null",
+      "sum": 1.0000000000408327
+    },
+    {
+      "key": "carolina hurricanes new york rangers|Moneyline|null",
+      "sum": 0.9999999999947322
+    },
+    {
+      "key": "los angeles lakers houston rockets|Moneyline|null",
+      "sum": 1.000000000036072
+    }
+  ],
+  "funnel1130": [
+    {
+      "stage": "0 best DK/HR price",
+      "sides": 79,
+      "pinEvPos": 0
+    },
+    {
+      "stage": "1 same ET day",
+      "sides": 79,
+      "pinEvPos": 0
+    },
+    {
+      "stage": "2 same-line Pinnacle power (both sides)",
+      "sides": 60,
+      "pinEvPos": 0
+    },
+    {
+      "stage": "3 price band -300 to +400",
+      "sides": 52,
+      "pinEvPos": 0
+    },
+    {
+      "stage": "4 not |p−implied| > 8pp",
+      "sides": 52,
+      "pinEvPos": 0
+    },
+    {
+      "stage": "5 not price edge > 10pp",
+      "sides": 52,
+      "pinEvPos": 0
+    },
+    {
+      "stage": "6 not stale EV > 3%",
+      "sides": 52,
+      "pinEvPos": 0
+    },
+    {
+      "stage": "7 qualified and EV>0 (before one-per-game)",
+      "sides": 52,
+      "pinEvPos": 0
+    },
+    {
+      "stage": "8 one side per game (best pin EV)",
+      "sides": 19,
+      "pinEvPos": 0
+    },
+    {
+      "stage": "9 status veto (NBA injury / NHL goalie default off)",
+      "sides": 19,
+      "pinEvPos": 0,
+      "removed": 0
+    },
+    {
+      "stage": "10 market_skill (does not move p when edge weight is 0)",
+      "sides": 19,
+      "pinEvPos": 0,
+      "removed": 0
+    }
+  ],
+  "funnel1031to1129": [
+    {
+      "stage": "0 best DK/HR price",
+      "sides": 7510,
+      "pinEvPos": 164
+    },
+    {
+      "stage": "1 same ET day",
+      "sides": 7510,
+      "pinEvPos": 164
+    },
+    {
+      "stage": "2 same-line Pinnacle power (both sides)",
+      "sides": 4847,
+      "pinEvPos": 164
+    },
+    {
+      "stage": "3 price band -300 to +400",
+      "sides": 4067,
+      "pinEvPos": 123
+    },
+    {
+      "stage": "4 not |p−implied| > 8pp",
+      "sides": 4067,
+      "pinEvPos": 123
+    },
+    {
+      "stage": "5 not price edge > 10pp",
+      "sides": 4067,
+      "pinEvPos": 123
+    },
+    {
+      "stage": "6 not stale EV > 3%",
+      "sides": 4058,
+      "pinEvPos": 114
+    },
+    {
+      "stage": "7 qualified and EV>0 (before one-per-game)",
+      "sides": 4058,
+      "pinEvPos": 114
+    },
+    {
+      "stage": "8 one side per game (best pin EV)",
+      "sides": 1588,
+      "pinEvPos": 112
+    },
+    {
+      "stage": "9 status veto (NBA injury / NHL goalie default off)",
+      "sides": 1588,
+      "pinEvPos": 112,
+      "removed": 0
+    },
+    {
+      "stage": "10 market_skill (does not move p when edge weight is 0)",
+      "sides": 1588,
+      "pinEvPos": 112,
+      "removed": 0
+    }
+  ],
+  "evHistSameDayPinPower": {
+    "<=-5%": 1510,
+    "-5–-3%": 1514,
+    "-3–-1%": 1357,
+    "-1–0%": 302,
+    "0–1%": 97,
+    "1–3%": 56,
+    "3–5%": 5,
+    "5–10%": 5,
+    ">10%": 1
+  },
+  "results": {
+    "allSameDayPinPower": {
+      "n": 4847,
+      "decided": 3836,
+      "pending": 1011,
+      "w": 1933,
+      "l": 1899,
+      "p": 4,
+      "units": -195.680452,
+      "dollars": -29353
+    },
+    "evNonPositive": {
+      "n": 4683,
+      "decided": 3720,
+      "pending": 963,
+      "w": 1867,
+      "l": 1849,
+      "p": 4,
+      "units": -184.833066,
+      "dollars": -27725
+    },
+    "ev0to3": {
+      "n": 114,
+      "decided": 83,
+      "pending": 31,
+      "w": 44,
+      "l": 39,
+      "p": 0,
+      "units": -4.128823,
+      "dollars": -620
+    },
+    "evAbove3": {
+      "n": 11,
+      "decided": 4,
+      "pending": 7,
+      "w": 0,
+      "l": 4,
+      "p": 0,
+      "units": -4,
+      "dollars": -600
+    },
+    "evPositiveAny": {
+      "n": 164,
+      "decided": 116,
+      "pending": 48,
+      "w": 66,
+      "l": 50,
+      "p": 0,
+      "units": -10.847387,
+      "dollars": -1628
+    }
+  },
+  "inBand0to3": {
+    "n": 114,
+    "bySport": {
+      "NCAAF": 14,
+      "NFL": 3,
+      "NCAAM": 87,
+      "NHL": 9,
+      "NBA": 1
+    },
+    "byMarket": {
+      "Moneyline": 72,
+      "Spread": 29,
+      "Total": 13
+    }
+  },
+  "snapshotLineCheck": {
+    "pinFairChecked": 4847,
+    "status": {
+      "exact": 4026,
+      "within-1": 116,
+      "no-snapshot": 654,
+      "over-1": 51
+    },
+    "boardSharpOddsMatch10amSnapshot": 537,
+    "boardSharpOddsMismatch10amSnapshot": 1228,
+    "snapshotAgreesStoredPmkt": 2730,
+    "snapshotDisagreesStoredPmkt": 1296,
+    "noExactPinPair": 2663,
+    "noExactStatus": {
+      "within-1": 1532,
+      "no-snapshot": 769,
+      "over-1": 178,
+      "no-event": 184
+    }
+  },
+  "gradeMiss": {
+    "graded": 3836,
+    "no-score": 1011
+  },
+  "fairSource": {
+    "stored-only": 1400,
+    "snapshot-exact": 2261,
+    "other-book-power-both": 593,
+    "board-sharp": 2586,
+    "consensus-multiplicative": 670
+  },
+  "daysWithAtLeastOneClear": 26,
+  "dayClears": [
+    {
+      "date": "2026-10-31",
+      "clears": 1,
+      "qualifiedGames": 52
+    },
+    {
+      "date": "2026-11-01",
+      "clears": 2,
+      "qualifiedGames": 19
+    },
+    {
+      "date": "2026-11-02",
+      "clears": 0,
+      "qualifiedGames": 19
+    },
+    {
+      "date": "2026-11-03",
+      "clears": 0,
+      "qualifiedGames": 12
+    },
+    {
+      "date": "2026-11-04",
+      "clears": 0,
+      "qualifiedGames": 23
+    },
+    {
+      "date": "2026-11-05",
+      "clears": 2,
+      "qualifiedGames": 45
+    },
+    {
+      "date": "2026-11-06",
+      "clears": 3,
+      "qualifiedGames": 46
+    },
+    {
+      "date": "2026-11-07",
+      "clears": 9,
+      "qualifiedGames": 99
+    },
+    {
+      "date": "2026-11-08",
+      "clears": 3,
+      "qualifiedGames": 50
+    },
+    {
+      "date": "2026-11-09",
+      "clears": 1,
+      "qualifiedGames": 21
+    },
+    {
+      "date": "2026-11-10",
+      "clears": 7,
+      "qualifiedGames": 51
+    },
+    {
+      "date": "2026-11-11",
+      "clears": 2,
+      "qualifiedGames": 51
+    },
+    {
+      "date": "2026-11-12",
+      "clears": 3,
+      "qualifiedGames": 35
+    },
+    {
+      "date": "2026-11-13",
+      "clears": 4,
+      "qualifiedGames": 56
+    },
+    {
+      "date": "2026-11-14",
+      "clears": 6,
+      "qualifiedGames": 118
+    },
+    {
+      "date": "2026-11-15",
+      "clears": 2,
+      "qualifiedGames": 55
+    },
+    {
+      "date": "2026-11-16",
+      "clears": 1,
+      "qualifiedGames": 25
+    },
+    {
+      "date": "2026-11-17",
+      "clears": 4,
+      "qualifiedGames": 61
+    },
+    {
+      "date": "2026-11-18",
+      "clears": 6,
+      "qualifiedGames": 59
+    },
+    {
+      "date": "2026-11-19",
+      "clears": 4,
+      "qualifiedGames": 39
+    },
+    {
+      "date": "2026-11-20",
+      "clears": 4,
+      "qualifiedGames": 56
+    },
+    {
+      "date": "2026-11-21",
+      "clears": 8,
+      "qualifiedGames": 85
+    },
+    {
+      "date": "2026-11-22",
+      "clears": 7,
+      "qualifiedGames": 50
+    },
+    {
+      "date": "2026-11-23",
+      "clears": 2,
+      "qualifiedGames": 45
+    },
+    {
+      "date": "2026-11-24",
+      "clears": 5,
+      "qualifiedGames": 71
+    },
+    {
+      "date": "2026-11-25",
+      "clears": 5,
+      "qualifiedGames": 70
+    },
+    {
+      "date": "2026-11-26",
+      "clears": 3,
+      "qualifiedGames": 22
+    },
+    {
+      "date": "2026-11-27",
+      "clears": 7,
+      "qualifiedGames": 75
+    },
+    {
+      "date": "2026-11-28",
+      "clears": 11,
+      "qualifiedGames": 123
+    },
+    {
+      "date": "2026-11-29",
+      "clears": 0,
+      "qualifiedGames": 55
+    }
+  ],
+  "replay1130CurrentDefaults": {
+    "thinDay": {
+      "cleared": 0,
+      "reason": "none-clear"
+    },
+    "nAnnotated": 60,
+    "qualified": 52,
+    "reject": {
+      "price-band": 8
+    },
+    "picks": [
+      {
+        "pick": "Denver Nuggets",
+        "sport": "NBA",
+        "market": "Moneyline",
+        "odds": 110,
+        "book": "hardrockbet",
+        "pBet": 0.47517457649917827,
+        "pMkt": 0.47517457649917827,
+        "ev": -0.0021333893517255786,
+        "units": 0.25,
+        "thinLean": true,
+        "qualified": true,
+        "reject": null
+      },
+      {
+        "pick": "Nashville Predators +1.5",
+        "sport": "NHL",
+        "market": "Spread",
+        "odds": -210,
+        "book": "hardrockbet",
+        "pBet": 0.6712585198144707,
+        "pMkt": 0.6712585198144707,
+        "ev": -0.009094565988162273,
+        "units": 0.25,
+        "thinLean": true,
+        "qualified": true,
+        "reject": null
+      }
+    ],
+    "parlay": {
+      "legs": 2,
+      "ev": -0.011208553089650297,
+      "units": 0.25
+    }
+  },
+  "fairAuditMonth": {
+    "bias": {
+      "snapshotExact": 2261,
+      "nearestAgreesStored": 2202,
+      "nearestDisagreesStored": 59,
+      "storedMatchedSomePull": 2202,
+      "storedUnmatched": 59,
+      "plusEvNearest": 70,
+      "plusEvIfStored": 68,
+      "flipOff": 5,
+      "flipOn": 3,
+      "inBandNearest": 46,
+      "inBandIfStored": 44
+    },
+    "dropped": {
+      "noPair": 953,
+      "notConvertible": 97,
+      "over1": 178,
+      "convertFail": 0
+    },
+    "exact": 4848,
+    "converted": 1434,
+    "exactPlus": 164,
+    "convertedPlus": 102,
+    "funnelExact": [
+      {
+        "stage": "0 best DK/HR price",
+        "sides": 4848,
+        "pinEvPos": 164
+      },
+      {
+        "stage": "1 same ET day",
+        "sides": 4848,
+        "pinEvPos": 164
+      },
+      {
+        "stage": "2 same-line Pinnacle power (both sides)",
+        "sides": 4848,
+        "pinEvPos": 164
+      },
+      {
+        "stage": "3 price band -300 to +400",
+        "sides": 4068,
+        "pinEvPos": 123
+      },
+      {
+        "stage": "4 not |p−implied| > 8pp",
+        "sides": 4068,
+        "pinEvPos": 123
+      },
+      {
+        "stage": "5 not price edge > 10pp",
+        "sides": 4068,
+        "pinEvPos": 123
+      },
+      {
+        "stage": "6 not stale EV > 3%",
+        "sides": 4059,
+        "pinEvPos": 114
+      },
+      {
+        "stage": "7 qualified and EV>0 (before one-per-game)",
+        "sides": 4059,
+        "pinEvPos": 114
+      },
+      {
+        "stage": "8 one side per game (best pin EV)",
+        "sides": 1588,
+        "pinEvPos": 112
+      },
+      {
+        "stage": "9 status veto (NBA injury / NHL goalie default off)",
+        "sides": 1588,
+        "pinEvPos": 112,
+        "removed": 0
+      },
+      {
+        "stage": "10 market_skill (does not move p when edge weight is 0)",
+        "sides": 1588,
+        "pinEvPos": 112,
+        "removed": 0
+      }
+    ],
+    "funnelWithSigma": [
+      {
+        "stage": "0 best DK/HR price",
+        "sides": 6282,
+        "pinEvPos": 266
+      },
+      {
+        "stage": "1 same ET day",
+        "sides": 6282,
+        "pinEvPos": 266
+      },
+      {
+        "stage": "2 same-line Pinnacle power (both sides)",
+        "sides": 6282,
+        "pinEvPos": 266
+      },
+      {
+        "stage": "3 price band -300 to +400",
+        "sides": 5502,
+        "pinEvPos": 225
+      },
+      {
+        "stage": "4 not |p−implied| > 8pp",
+        "sides": 5501,
+        "pinEvPos": 225
+      },
+      {
+        "stage": "5 not price edge > 10pp",
+        "sides": 5501,
+        "pinEvPos": 225
+      },
+      {
+        "stage": "6 not stale EV > 3%",
+        "sides": 5488,
+        "pinEvPos": 212
+      },
+      {
+        "stage": "7 qualified and EV>0 (before one-per-game)",
+        "sides": 5488,
+        "pinEvPos": 212
+      },
+      {
+        "stage": "8 one side per game (best pin EV)",
+        "sides": 1771,
+        "pinEvPos": 201
+      },
+      {
+        "stage": "9 status veto (NBA injury / NHL goalie default off)",
+        "sides": 1771,
+        "pinEvPos": 201,
+        "removed": 0
+      },
+      {
+        "stage": "10 market_skill (does not move p when edge weight is 0)",
+        "sides": 1771,
+        "pinEvPos": 201,
+        "removed": 0
+      }
+    ],
+    "inBandExact": {
+      "n": 114,
+      "decided": 83,
+      "pending": 31,
+      "w": 44,
+      "l": 39,
+      "p": 0,
+      "units": -4.128823,
+      "dollars": -620
+    },
+    "inBandSigmaOnly": {
+      "n": 98,
+      "decided": 78,
+      "pending": 20,
+      "w": 36,
+      "l": 42,
+      "p": 0,
+      "units": -8.65137,
+      "dollars": -1298
+    },
+    "inBandBoth": {
+      "n": 212,
+      "decided": 161,
+      "pending": 51,
+      "w": 80,
+      "l": 81,
+      "p": 0,
+      "units": -12.780193,
+      "dollars": -1918
+    },
+    "sigmaBySport": {
+      "NCAAF": {
+        "n": 269,
+        "pos": 15,
+        "inBand": 15
+      },
+      "NBA": {
+        "n": 142,
+        "pos": 10,
+        "inBand": 10
+      },
+      "NFL": {
+        "n": 66,
+        "pos": 10,
+        "inBand": 10
+      },
+      "NCAAM": {
+        "n": 957,
+        "pos": 67,
+        "inBand": 63
+      }
+    }
+  },
+  "fairAudit1130": {
+    "exact": 60,
+    "converted": 0,
+    "exactPlus": 0,
+    "convertedPlus": 0,
+    "dropped": {
+      "noPair": 19,
+      "notConvertible": 0,
+      "over1": 0,
+      "convertFail": 0
+    },
+    "funnelWithSigma": [
+      {
+        "stage": "0 best DK/HR price",
+        "sides": 60,
+        "pinEvPos": 0
+      },
+      {
+        "stage": "1 same ET day",
+        "sides": 60,
+        "pinEvPos": 0
+      },
+      {
+        "stage": "2 same-line Pinnacle power (both sides)",
+        "sides": 60,
+        "pinEvPos": 0
+      },
+      {
+        "stage": "3 price band -300 to +400",
+        "sides": 52,
+        "pinEvPos": 0
+      },
+      {
+        "stage": "4 not |p−implied| > 8pp",
+        "sides": 52,
+        "pinEvPos": 0
+      },
+      {
+        "stage": "5 not price edge > 10pp",
+        "sides": 52,
+        "pinEvPos": 0
+      },
+      {
+        "stage": "6 not stale EV > 3%",
+        "sides": 52,
+        "pinEvPos": 0
+      },
+      {
+        "stage": "7 qualified and EV>0 (before one-per-game)",
+        "sides": 52,
+        "pinEvPos": 0
+      },
+      {
+        "stage": "8 one side per game (best pin EV)",
+        "sides": 19,
+        "pinEvPos": 0
+      },
+      {
+        "stage": "9 status veto (NBA injury / NHL goalie default off)",
+        "sides": 19,
+        "pinEvPos": 0,
+        "removed": 0
+      },
+      {
+        "stage": "10 market_skill (does not move p when edge weight is 0)",
+        "sides": 19,
+        "pinEvPos": 0,
+        "removed": 0
+      }
+    ]
+  },
+  "vig": {
+    "n": 4847,
+    "meanImpliedMinusPin": 0.019263782124237475,
+    "dkImpliedAbovePin": 4683
+  }
+}

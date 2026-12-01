@@ -1,0 +1,51 @@
+{
+  "formula": "webetai-market-2026-12-01",
+  "hash": "8bdcdb1b1fe98aea",
+  "rule": "EV>0 only. 3+ top 3 + 3-leg. 2 + 2-leg. 1 straight, no parlay. 0 no-play. p is Pinnacle power on the same number.",
+  "nonPinnacleDropped": {
+    "betonlineag-power": 6,
+    "circasports-power": 40,
+    "consensus-multiplicative": 46
+  },
+  "cards": [
+    {
+      "date": "2026-11-29",
+      "formula": "webetai-market-2026-12-01",
+      "hash": "8bdcdb1b1fe98aea",
+      "boardSides": 142,
+      "qualified": 116,
+      "positiveEv": 0,
+      "thinDay": {
+        "cleared": 0,
+        "reason": "no-positive-ev"
+      },
+      "picks": [],
+      "parlay": null,
+      "record": {
+        "w": 0,
+        "l": 0,
+        "push": 0,
+        "pending": 0,
+        "units": 0,
+        "dollars": 0
+      },
+      "note": "Pinnacle power on the same number only. A consensus fair is not a bet. No line polls, so a Pinnacle number within 1 point is not sigma-converted."
+    },
+    {
+      "date": "2026-11-30",
+      "formula": "webetai-market-2026-12-01",
+      "hash": "8bdcdb1b1fe98aea",
+      "boardSides": 60,
+      "qualified": 52,
+      "positiveEv": 0,
+      "thinDay": {
+        "cleared": 0,
+        "reason": "no-positive-ev"
+      },
+      "picks": [],
+      "parlay": null,
+      "record": null,
+      "note": "Pinnacle power on the same number only. A consensus fair is not a bet. No line polls, so a Pinnacle number within 1 point is not sigma-converted."
+    }
+  ]
+}

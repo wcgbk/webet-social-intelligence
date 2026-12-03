@@ -80,12 +80,15 @@
   #     (Week 2 sheet posted ~17:30 UTC / 10:30 AM PT, after the 17:00/17:15 slots)
   #   Fri 17:00 / 17:15 / 17:30 / 17:45 UTC = 10:00–10:45 AM PT — refresh + fixture/OCR catch-up
 #   Health checker (check-circa-card-health): :05/:20/:35/:50 after generate slots
-  #   Sat 20:00 UTC = 1:00 PM PT  — final, well before Sat 4:00 PM PT deadline
-  #   Wed 17:15 UTC — holiday first card only (2026-11-25 Thanksgiving, 2026-12-23 Christmas)
-  # After DST (Nov) 17:15 UTC is 9:15 AM PST; Circa still posts ~10:00 AM PT — TODO
-  # if a PST-shifted 18:15 UTC first-card cron is needed.
-  # schedule = "0,15,30,45 17,18,20 * * 3,4,5,6"
-  # PAUSED 2026-10-18 (Ben: only 3AM + 10AM Odds pulls; Circa background makes live Odds pulls outside 3/10)
+  #   Sat 1:00 PM PT — final, well before Sat 4:00 PM PT deadline
+  #   Wed 10:15 AM PT — holiday first card only (2026-11-25 Thanksgiving, 2026-12-23 Christmas)
+  # ET guard (lib/et-schedule.js) keeps the PT windows year-round. US ET and PT
+  # switch DST together, so the 10:15 AM PT first card stays 1:15 PM ET in both
+  # PDT and PST. The cron fires both UTC hours; the guard drops the other one.
+  # Union cron: 17–21 UTC covers PDT (17,18,20) and PST (18,19,21).
+  schedule = "0,15,30,45 17,18,19,20,21 * * 3,4,5,6"
+  # Restored 2026-12-03: Circa jobs should never have been turned off (WeBet).
+  # Builds from the stored 10:00 ET (fallback 3:00 ET) NFL board. No Odds API call.
 
 [functions."generate-picks-circa-background"]
   # Background function — 15min timeout for Circa Million VIII weekly ATS card
@@ -115,11 +118,18 @@
     "node_modules/ms/**",
   ]
 
+[functions."regrade-circa"]
+  # Circa ops: re-polls ESPN for every non-final pick on frozen Saturday cards
+  # (weeks 1..current) and writes circa-ops/stuck-game-alert when a game is
+  # still not final 6h after kickoff. Read-only vs picks; never regenerates a card.
+  # Hourly at :40, short (<30s). Does not touch Omega.
+  schedule = "40 * * * *"
+
 [functions."check-circa-card-health"]
   # Follow-up ~5 min after each Circa generate slot (Thu/Fri/Sat + holiday Wed).
   # Persists circa-ops/card-health-* + alerts when card pending/empty/error/<5 picks.
-  # schedule = "5,20,35,50 17,18,20 * * 3,4,5,6"
-  # PAUSED 2026-10-18 (Ben: only 3AM + 10AM Odds pulls; Circa pipeline paused with trigger-picks-circa)
+  # Union cron matches trigger-picks-circa (PDT + PST). ET guard drops the unused hour.
+  schedule = "5,20,35,50 17,18,19,20,21 * * 3,4,5,6"
 
 [functions."trigger-picks-cfb"]
   # schedule = "10 13 * * *"

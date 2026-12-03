@@ -98,8 +98,10 @@ async function withLogs(fn) {
       "2026-09-11T16:50:00Z",
       "2026-09-12T20:00:00Z",
       "2026-09-12T19:50:00Z",
-      "2026-11-25T17:15:00Z",
-      "2026-11-25T17:04:00Z",
+      "2026-11-25T18:15:00Z",
+      "2026-11-25T18:04:00Z",
+      "2026-12-05T21:00:00Z",
+      "2026-12-05T20:50:00Z",
     ];
     for (const iso of samples) {
       const now = new Date(iso);
@@ -113,12 +115,14 @@ async function withLogs(fn) {
     assert.strictEqual(health.circaHealthCronSlot(new Date("2026-09-17T17:04:00Z")), "first");
     assert.strictEqual(health.circaHealthCronSlot(new Date("2026-09-11T16:50:00Z")), "refresh");
     assert.strictEqual(health.circaHealthCronSlot(new Date("2026-09-12T19:50:00Z")), "final");
-    assert.strictEqual(health.circaHealthCronSlot(new Date("2026-11-25T17:04:00Z")), "holiday-first");
+    assert.strictEqual(health.circaHealthCronSlot(new Date("2026-11-25T18:04:00Z")), "holiday-first");
+    assert.strictEqual(health.circaHealthCronSlot(new Date("2026-12-05T20:50:00Z")), "final");
     // Existing follow-up names stay.
     assert.strictEqual(health.circaHealthCronSlot(new Date("2026-09-24T17:20:00Z")), "first-check");
     assert.strictEqual(health.circaHealthCronSlot(new Date("2026-09-25T17:05:00Z")), "refresh-check");
     assert.strictEqual(health.circaHealthCronSlot(new Date("2026-09-26T20:05:00Z")), "final-check");
-    assert.strictEqual(health.circaHealthCronSlot(new Date("2026-11-25T17:20:00Z")), "holiday-check");
+    assert.strictEqual(health.circaHealthCronSlot(new Date("2026-11-25T18:20:00Z")), "holiday-check");
+    assert.strictEqual(health.circaHealthCronSlot(new Date("2026-12-05T21:05:00Z")), "final-check");
     assert.strictEqual(health.circaHealthCronSlot(new Date("2026-09-22T12:00:00Z")), null);
   });
 

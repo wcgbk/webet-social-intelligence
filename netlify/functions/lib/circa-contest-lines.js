@@ -36,6 +36,9 @@ const WEEK11_SOURCE_URL =
 const WEEK12_SOURCE_URL =
   "https://www.circasports.com/wp-content/uploads/2026/11/Circa-Sports-Million-VIII-Contest-Point-Spreads-Week-12.pdf";
 
+const WEEK13_SOURCE_URL =
+  "https://www.circasports.com/wp-content/uploads/2026/12/Circa-Sports-Million-VIII-Contest-Point-Spreads-Week-13.pdf";
+
 const PDF_NAME = (n) => `Circa-Sports-Million-VIII-Contest-Point-Spreads-Week-${n}.pdf`;
 
 class ContestLinesError extends Error {
@@ -646,6 +649,89 @@ const WEEK12_GAMES = [
   }),
 ];
 
+// Verified against the official Week 13 Contest Point Spreads PDF
+// (https://www.circasports.com/wp-content/uploads/2026/12/Circa-Sports-Million-VIII-Contest-Point-Spreads-Week-13.pdf,
+// 701,662 bytes, sha256 00c14b0ffd48202c629643a062c8946747c688a30baea5ebaf0834fe45211003,
+// updated 12/3/26 9:58 AM). Image-only Microsoft Print-to-PDF; spreads are ½ → .5.
+// Top team on the sheet is visitor; bottom is home. Every pair is an exact
+// mirror. Home/away and commenceTime confirmed against the official 2026 NFL
+// Week 13 schedule (ESPN). Sheet times already match official kickoffs
+// (no date/time typo this week). TNF Chiefs @ Rams is Thu Dec 3, 5:15 PM PT
+// (8:15 PM ET); already-started games are excluded by the generator, not by
+// omitting them from this fixture.
+const WEEK13_GAMES = [
+  gameRow({
+    away: "Kansas City Chiefs", home: "Los Angeles Rams",
+    commenceHint: "Thu Dec 3, 5:15 PM PT", commenceTime: "2026-12-04T01:15:00.000Z",
+    awaySpread: -1, homeSpread: 1, contestIds: { away: 1, home: 2 },
+  }),
+  gameRow({
+    away: "Los Angeles Chargers", home: "Tampa Bay Buccaneers",
+    commenceHint: "Sun Dec 6, 10:00 AM PT", commenceTime: "2026-12-06T18:00:00.000Z",
+    awaySpread: 6, homeSpread: -6, contestIds: { away: 4, home: 3 },
+  }),
+  gameRow({
+    away: "San Francisco 49ers", home: "New York Giants",
+    commenceHint: "Sun Dec 6, 10:00 AM PT", commenceTime: "2026-12-06T18:00:00.000Z",
+    awaySpread: -6.5, homeSpread: 6.5, contestIds: { away: 5, home: 6 },
+  }),
+  gameRow({
+    away: "Jacksonville Jaguars", home: "Chicago Bears",
+    commenceHint: "Sun Dec 6, 10:00 AM PT", commenceTime: "2026-12-06T18:00:00.000Z",
+    awaySpread: 3, homeSpread: -3, contestIds: { away: 8, home: 7 },
+  }),
+  gameRow({
+    away: "Green Bay Packers", home: "New Orleans Saints",
+    commenceHint: "Sun Dec 6, 10:00 AM PT", commenceTime: "2026-12-06T18:00:00.000Z",
+    awaySpread: -5.5, homeSpread: 5.5, contestIds: { away: 9, home: 10 },
+  }),
+  gameRow({
+    away: "Detroit Lions", home: "Atlanta Falcons",
+    commenceHint: "Sun Dec 6, 10:00 AM PT", commenceTime: "2026-12-06T18:00:00.000Z",
+    awaySpread: -5.5, homeSpread: 5.5, contestIds: { away: 11, home: 12 },
+  }),
+  gameRow({
+    away: "Cincinnati Bengals", home: "Cleveland Browns",
+    commenceHint: "Sun Dec 6, 10:00 AM PT", commenceTime: "2026-12-06T18:00:00.000Z",
+    awaySpread: -7, homeSpread: 7, contestIds: { away: 13, home: 14 },
+  }),
+  gameRow({
+    away: "Washington Commanders", home: "Tennessee Titans",
+    commenceHint: "Sun Dec 6, 10:00 AM PT", commenceTime: "2026-12-06T18:00:00.000Z",
+    awaySpread: -3.5, homeSpread: 3.5, contestIds: { away: 15, home: 16 },
+  }),
+  gameRow({
+    away: "Miami Dolphins", home: "Denver Broncos",
+    commenceHint: "Sun Dec 6, 1:05 PM PT", commenceTime: "2026-12-06T21:05:00.000Z",
+    awaySpread: 16.5, homeSpread: -16.5, contestIds: { away: 18, home: 17 },
+  }),
+  gameRow({
+    away: "Philadelphia Eagles", home: "Arizona Cardinals",
+    commenceHint: "Sun Dec 6, 1:05 PM PT", commenceTime: "2026-12-06T21:05:00.000Z",
+    awaySpread: -4.5, homeSpread: 4.5, contestIds: { away: 19, home: 20 },
+  }),
+  gameRow({
+    away: "Buffalo Bills", home: "New England Patriots",
+    commenceHint: "Sun Dec 6, 1:25 PM PT", commenceTime: "2026-12-06T21:25:00.000Z",
+    awaySpread: -8.5, homeSpread: 8.5, contestIds: { away: 21, home: 22 },
+  }),
+  gameRow({
+    away: "Carolina Panthers", home: "Minnesota Vikings",
+    commenceHint: "Sun Dec 6, 1:25 PM PT", commenceTime: "2026-12-06T21:25:00.000Z",
+    awaySpread: 7, homeSpread: -7, contestIds: { away: 24, home: 23 },
+  }),
+  gameRow({
+    away: "Houston Texans", home: "Pittsburgh Steelers",
+    commenceHint: "Sun Dec 6, 5:20 PM PT", commenceTime: "2026-12-07T01:20:00.000Z",
+    awaySpread: -2.5, homeSpread: 2.5, contestIds: { away: 25, home: 26 },
+  }),
+  gameRow({
+    away: "Dallas Cowboys", home: "Seattle Seahawks",
+    commenceHint: "Mon Dec 7, 5:15 PM PT", commenceTime: "2026-12-08T01:15:00.000Z",
+    awaySpread: 6.5, homeSpread: -6.5, contestIds: { away: 28, home: 27 },
+  }),
+];
+
 const WEEK_FIXTURES = {
   1: {
     weekNum: 1,
@@ -689,6 +775,13 @@ const WEEK_FIXTURES = {
     lineSource: LINE_SOURCE,
     games: WEEK12_GAMES,
   },
+  13: {
+    weekNum: 13,
+    sourceUrl: WEEK13_SOURCE_URL,
+    fromFixture: true,
+    lineSource: LINE_SOURCE,
+    games: WEEK13_GAMES,
+  },
 };
 
 function getWeekFixture(weekNum) {
@@ -723,7 +816,7 @@ function candidateSpreadUrls(weekNum, now = new Date()) {
     13: [2026, 12], 14: [2026, 12], 15: [2026, 12], 16: [2026, 12],
     17: [2026, 12], 18: [2027, 1],
   };
-  const known = { 1: WEEK1_SOURCE_URL, 2: WEEK2_SOURCE_URL, 3: WEEK3_SOURCE_URL, 10: WEEK10_SOURCE_URL, 11: WEEK11_SOURCE_URL, 12: WEEK12_SOURCE_URL };
+  const known = { 1: WEEK1_SOURCE_URL, 2: WEEK2_SOURCE_URL, 3: WEEK3_SOURCE_URL, 10: WEEK10_SOURCE_URL, 11: WEEK11_SOURCE_URL, 12: WEEK12_SOURCE_URL, 13: WEEK13_SOURCE_URL };
   if (known[n]) urls.push(known[n]);
   const ym = weekMonth[n];
   if (ym) {
@@ -1112,6 +1205,7 @@ module.exports = {
   WEEK10_SOURCE_URL,
   WEEK11_SOURCE_URL,
   WEEK12_SOURCE_URL,
+  WEEK13_SOURCE_URL,
   NICK_TO_FULL,
   ContestLinesError,
   fullTeam,
@@ -1130,5 +1224,6 @@ module.exports = {
   WEEK10_GAMES,
   WEEK11_GAMES,
   WEEK12_GAMES,
+  WEEK13_GAMES,
   mirroredSpreads,
 };
